@@ -60,15 +60,19 @@ const SEVERITY_CATEGORY_STYLES: Record<string, string> = {
   "V2": "bg-slate-100 text-slate-700 border-slate-300",
 };
 
+const DEFECT_TYPE_STYLES: Record<string, string> = {
+  Assembly: "bg-blue-100 text-blue-800 border-blue-200",
+  Paint: "bg-purple-100 text-purple-800 border-purple-200",
+};
+
 const CATEGORY_COLORS: Record<string, string> = {
-  "Surface Defect": "bg-slate-100 text-slate-800",
-  "Dimensional Defect": "bg-purple-100 text-purple-800",
-  "Assembly Defect": "bg-orange-100 text-orange-800",
-  "Functional Defect": "bg-red-100 text-red-800",
-  "Cosmetic Defect": "bg-pink-100 text-pink-800",
-  "Packaging Defect": "bg-green-100 text-green-800",
-  "Material Defect": "bg-yellow-100 text-yellow-800",
-  Other: "bg-gray-100 text-gray-800",
+  Fitment: "bg-slate-100 text-slate-800",
+  Functional: "bg-red-100 text-red-800",
+  Aesthetic: "bg-pink-100 text-pink-800",
+  Electrical: "bg-yellow-100 text-yellow-800",
+  Ergonomics: "bg-teal-100 text-teal-800",
+  "Legal and Regulatory": "bg-orange-100 text-orange-800",
+  "Abnormal Noise": "bg-indigo-100 text-indigo-800",
 };
 
 export default function SessionDetail() {
@@ -253,6 +257,11 @@ export default function SessionDetail() {
                   >
                     <div className="flex flex-col gap-2 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${DEFECT_TYPE_STYLES[defect.defectType] ?? "bg-secondary text-secondary-foreground border-transparent"}`}
+                        >
+                          {defect.defectType}
+                        </span>
                         <span
                           className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${CATEGORY_COLORS[defect.category] ?? "bg-secondary text-secondary-foreground"}`}
                         >

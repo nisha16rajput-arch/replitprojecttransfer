@@ -66,6 +66,7 @@ export const GetSessionResponse = zod.object({
     zod.object({
       id: zod.number(),
       sessionId: zod.number(),
+      defectType: zod.string(),
       category: zod.string(),
       description: zod.string().nullable(),
       quantity: zod.number(),
@@ -130,6 +131,7 @@ export const ListSessionDefectsParams = zod.object({
 export const ListSessionDefectsResponseItem = zod.object({
   id: zod.number(),
   sessionId: zod.number(),
+  defectType: zod.string(),
   category: zod.string(),
   description: zod.string().nullable(),
   quantity: zod.number(),
@@ -150,6 +152,7 @@ export const CreateDefectEntryParams = zod.object({
 });
 
 export const CreateDefectEntryBody = zod.object({
+  defectType: zod.string(),
   category: zod.string(),
   description: zod.string().optional(),
   quantity: zod.number().optional(),
@@ -166,6 +169,7 @@ export const UpdateDefectEntryParams = zod.object({
 });
 
 export const UpdateDefectEntryBody = zod.object({
+  defectType: zod.string().optional(),
   category: zod.string().optional(),
   description: zod.string().optional(),
   quantity: zod.number().optional(),
@@ -176,6 +180,7 @@ export const UpdateDefectEntryBody = zod.object({
 export const UpdateDefectEntryResponse = zod.object({
   id: zod.number(),
   sessionId: zod.number(),
+  defectType: zod.string(),
   category: zod.string(),
   description: zod.string().nullable(),
   quantity: zod.number(),

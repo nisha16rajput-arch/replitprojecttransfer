@@ -9,6 +9,7 @@ export const defectEntriesTable = pgTable("defect_entries", {
   category: text("category").notNull(),
   description: text("description"),
   quantity: integer("quantity").notNull().default(1),
+  defectType: text("defect_type").notNull().default("Assembly"),
   severity: integer("severity").notNull().default(5),
   severityCategory: text("severity_category").notNull().default("V2"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

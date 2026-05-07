@@ -34,25 +34,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, AlertTriangle } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Paintbrush, Wrench } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+const DEFECT_TYPES = ["Assembly", "Paint"] as const;
 
 const CATEGORIES = [
-  "Surface Defect",
-  "Dimensional Defect",
-  "Assembly Defect",
-  "Functional Defect",
-  "Cosmetic Defect",
-  "Packaging Defect",
-  "Material Defect",
-  "Other",
-];
+  "Fitment",
+  "Functional",
+  "Aesthetic",
+  "Electrical",
+  "Ergonomics",
+  "Legal and Regulatory",
+  "Abnormal Noise",
+] as const;
 
 const SEVERITY_CATEGORY_OPTIONS = ["V1+", "V1", "V2"] as const;
-
 const SEVERITY_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 function getSeverityColor(n: number) {
@@ -63,6 +63,7 @@ function getSeverityColor(n: number) {
 }
 
 const schema = z.object({
+  defectType: z.enum(["Assembly", "Paint"]),
   category: z.string().min(1, "Category is required"),
   severity: z.coerce.number().int().min(1).max(10),
   severityCategory: z.enum(["V1+", "V1", "V2"]),
@@ -95,6 +96,7 @@ export default function AddDefect() {
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
+      defectType: "Assembly",
       category: "",
       severity: 5,
       severityCategory: "V2",
@@ -105,6 +107,7 @@ export default function AddDefect() {
   useEffect(() => {
     if (existingDefect) {
       form.reset({
+        defectType: (existingDefect.defectType as "Assembly" | "Paint") ?? "Assembly",
         category: existingDefect.category,
         severity: existingDefect.severity,
         severityCategory: (existingDefect.severityCategory as "V1+" | "V1" | "V2") ?? "V2",
@@ -143,6 +146,7 @@ export default function AddDefect() {
 
   const onSubmit = (data: FormData) => {
     const body = {
+      defectType: data.defectType,
       category: data.category,
       severity: data.severity,
       severityCategory: data.severityCategory,
@@ -157,6 +161,7 @@ export default function AddDefect() {
 
   const isPending = createDefect.isPending || updateDefect.isPending;
   const watchedSeverity = form.watch("severity");
+  const watchedDefectType = form.watch("defectType");
 
   return (
     <Layout>
@@ -177,44 +182,89 @@ export default function AddDefect() {
           </div>
         </div>
 
-        <Card className="shadow-sm">
-          <CardHeader className="pb-4">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-500" />
-              <CardTitle className="text-lg">Defect Details</CardTitle>
-            </div>
-            <CardDescription>
-              Select the defect category and describe what was found
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
+            {/* Step 1: Defect Type */}
+            <FormField
+              control={form.control}
+              name="defectType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-base font-semibold">Defect Type</FormLabel>
+                  <div className="grid grid-cols-2 gap-3 mt-1">
+                    {DEFECT_TYPES.map((type) => {
+                      const Icon = type === "Assembly" ? Wrench : Paintbrush;
+                      const isSelected = field.value === type;
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => field.onChange(type)}
+                          className={cn(
+                            "flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-5 transition-all cursor-pointer",
+                            isSelected
+                              ? type === "Assembly"
+                                ? "border-blue-500 bg-blue-50 text-blue-700"
+                                : "border-purple-500 bg-purple-50 text-purple-700"
+                              : "border-muted bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                          )}
+                        >
+                          <Icon className={cn("h-7 w-7", isSelected ? "" : "opacity-50")} />
+                          <span className="font-semibold text-sm">{type}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Step 2: Defect details */}
+            <Card className={cn(
+              "shadow-sm border-2 transition-colors",
+              watchedDefectType === "Assembly" ? "border-blue-200" : "border-purple-200"
+            )}>
+              <CardHeader className="pb-4">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5 text-amber-500" />
+                  <CardTitle className="text-lg">Defect Details</CardTitle>
+                </div>
+                <CardDescription>
+                  Select the defect category and describe what was found
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                {/* Category */}
                 <FormField
                   control={form.control}
                   name="category"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Category *</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-category">
-                            <SelectValue placeholder="Select defect category" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {CATEGORIES.map((cat) => (
-                            <SelectItem key={cat} value={cat}>
-                              {cat}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <div className="grid grid-cols-2 gap-2">
+                        {CATEGORIES.map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => field.onChange(cat)}
+                            className={cn(
+                              "rounded-lg border px-3 py-2 text-sm font-medium text-left transition-all",
+                              field.value === cat
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-muted bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                            )}
+                          >
+                            {cat}
+                          </button>
+                        ))}
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
 
+                {/* Severity + Severity Category */}
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -260,7 +310,7 @@ export default function AddDefect() {
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger data-testid="select-severity-category">
-                              <SelectValue placeholder="Select category" />
+                              <SelectValue />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -277,6 +327,7 @@ export default function AddDefect() {
                   />
                 </div>
 
+                {/* Description */}
                 <FormField
                   control={form.control}
                   name="description"
@@ -316,10 +367,10 @@ export default function AddDefect() {
                       : isEdit ? "Save Changes" : "Add Defect"}
                   </Button>
                 </div>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          </form>
+        </Form>
       </div>
     </Layout>
   );

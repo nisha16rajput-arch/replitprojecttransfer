@@ -32,6 +32,7 @@ export interface Session {
 export interface DefectEntry {
   id: number;
   sessionId: number;
+  defectType: string;
   category: string;
   /** @nullable */
   description: string | null;
@@ -83,6 +84,7 @@ export interface UpdateSessionBody {
 }
 
 export interface CreateDefectEntryBody {
+  defectType: string;
   category: string;
   description?: string;
   quantity?: number;
@@ -91,6 +93,7 @@ export interface CreateDefectEntryBody {
 }
 
 export interface UpdateDefectEntryBody {
+  defectType?: string;
   category?: string;
   description?: string;
   quantity?: number;
