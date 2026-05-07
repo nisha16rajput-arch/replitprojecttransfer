@@ -17,20 +17,16 @@ import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ScanBarcode, ArrowLeft, Keyboard } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const schema = z.object({
   barcode: z.string().min(1, "Barcode is required"),
-  location: z.string().optional(),
   operatorName: z.string().optional(),
-  notes: z.string().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -44,9 +40,7 @@ export default function NewSession() {
     resolver: zodResolver(schema),
     defaultValues: {
       barcode: "",
-      location: "",
       operatorName: "",
-      notes: "",
     },
   });
 
@@ -67,9 +61,7 @@ export default function NewSession() {
     createSession.mutate({
       data: {
         barcode: data.barcode,
-        ...(data.location ? { location: data.location } : {}),
         ...(data.operatorName ? { operatorName: data.operatorName } : {}),
-        ...(data.notes ? { notes: data.notes } : {}),
       },
     });
   };
@@ -89,7 +81,6 @@ export default function NewSession() {
           </div>
         </div>
 
-        {/* Barcode input hero card */}
         <Card className="border-2 border-primary/20 shadow-md bg-gradient-to-br from-primary/5 to-background">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-3">
@@ -128,55 +119,16 @@ export default function NewSession() {
                   )}
                 />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                  <FormField
-                    control={form.control}
-                    name="location"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Location</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder="e.g. Line A - Station 1"
-                            data-testid="input-location"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="operatorName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Operator Name</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder="e.g. John Smith"
-                            data-testid="input-operator"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
                 <FormField
                   control={form.control}
-                  name="notes"
+                  name="operatorName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Notes</FormLabel>
                       <FormControl>
-                        <Textarea
+                        <Input
                           {...field}
-                          placeholder="Additional observations..."
-                          rows={3}
-                          data-testid="input-notes"
+                          placeholder="Operator name (optional)"
+                          data-testid="input-operator"
                         />
                       </FormControl>
                       <FormMessage />
