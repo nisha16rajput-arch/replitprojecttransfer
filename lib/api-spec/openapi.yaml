@@ -3,20 +3,32 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Defect Tracker API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: sessions
+    description: Scan session operations
+  - name: defects
+    description: Defect entry operations
+  - name: photos
+    description: Photo operations
+  - name: stats
+    description: Statistics and analytics
+  - name: export
+    description: Data export
+  - name: storage
+    description: Object storage operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +36,391 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List all scan sessions
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new scan session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionBody"
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get a session by ID with defects and photos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateSession
+      tags: [sessions]
+      summary: Update a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSessionBody"
+      responses:
+        "200":
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /sessions/{id}/defects:
+    get:
+      operationId: listSessionDefects
+      tags: [defects]
+      summary: List defects for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of defects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DefectEntry"
+    post:
+      operationId: createDefectEntry
+      tags: [defects]
+      summary: Add a defect entry to a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDefectEntryBody"
+      responses:
+        "201":
+          description: Defect entry created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefectEntry"
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /sessions/{id}/defects/{defectId}:
+    patch:
+      operationId: updateDefectEntry
+      tags: [defects]
+      summary: Update a defect entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: defectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDefectEntryBody"
+      responses:
+        "200":
+          description: Updated defect entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefectEntry"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteDefectEntry
+      tags: [defects]
+      summary: Delete a defect entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: defectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /sessions/{id}/photos:
+    get:
+      operationId: listSessionPhotos
+      tags: [photos]
+      summary: List photos for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of photos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DefectPhoto"
+    post:
+      operationId: addSessionPhoto
+      tags: [photos]
+      summary: Register an uploaded photo for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddPhotoBody"
+      responses:
+        "201":
+          description: Photo registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefectPhoto"
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /photos/{id}:
+    delete:
+      operationId: deletePhoto
+      tags: [photos]
+      summary: Delete a photo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /stats/categories:
+    get:
+      operationId: getCategoryStats
+      tags: [stats]
+      summary: Get defect counts grouped by category
+      responses:
+        "200":
+          description: Category statistics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryStat"
+
+  /stats/daily:
+    get:
+      operationId: getDailyStats
+      tags: [stats]
+      summary: Get defect counts for the last 30 days
+      responses:
+        "200":
+          description: Daily statistics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyStat"
+
+  /export:
+    get:
+      operationId: exportToExcel
+      tags: [export]
+      summary: Export all defect data to Excel
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Excel file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Request a presigned upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestUploadUrlBody"
+      responses:
+        "200":
+          description: Presigned upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestUploadUrlResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +431,289 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Session:
+      type: object
+      properties:
+        id:
+          type: integer
+        barcode:
+          type: string
+        location:
+          type: ["string", "null"]
+        operatorName:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        status:
+          type: string
+        defectCount:
+          type: integer
+        photoCount:
+          type: integer
+        scannedAt:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - barcode
+        - location
+        - operatorName
+        - notes
+        - status
+        - defectCount
+        - photoCount
+        - scannedAt
+        - createdAt
+        - updatedAt
+
+    SessionDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        barcode:
+          type: string
+        location:
+          type: ["string", "null"]
+        operatorName:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        status:
+          type: string
+        scannedAt:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        defects:
+          type: array
+          items:
+            $ref: "#/components/schemas/DefectEntry"
+        photos:
+          type: array
+          items:
+            $ref: "#/components/schemas/DefectPhoto"
+      required:
+        - id
+        - barcode
+        - location
+        - operatorName
+        - notes
+        - status
+        - scannedAt
+        - createdAt
+        - updatedAt
+        - defects
+        - photos
+
+    CreateSessionBody:
+      type: object
+      properties:
+        barcode:
+          type: string
+        location:
+          type: string
+        operatorName:
+          type: string
+        notes:
+          type: string
+      required:
+        - barcode
+
+    UpdateSessionBody:
+      type: object
+      properties:
+        location:
+          type: string
+        operatorName:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+
+    DefectEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: integer
+        category:
+          type: string
+        description:
+          type: ["string", "null"]
+        quantity:
+          type: integer
+        severity:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - sessionId
+        - category
+        - description
+        - quantity
+        - severity
+        - createdAt
+        - updatedAt
+
+    CreateDefectEntryBody:
+      type: object
+      properties:
+        category:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: integer
+        severity:
+          type: string
+      required:
+        - category
+        - severity
+
+    UpdateDefectEntryBody:
+      type: object
+      properties:
+        category:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: integer
+        severity:
+          type: string
+
+    DefectPhoto:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: integer
+        defectEntryId:
+          type: ["integer", "null"]
+        objectPath:
+          type: string
+        caption:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - sessionId
+        - defectEntryId
+        - objectPath
+        - caption
+        - createdAt
+
+    AddPhotoBody:
+      type: object
+      properties:
+        objectPath:
+          type: string
+        defectEntryId:
+          type: integer
+        caption:
+          type: string
+      required:
+        - objectPath
+
+    DashboardStats:
+      type: object
+      properties:
+        totalSessions:
+          type: integer
+        todaySessions:
+          type: integer
+        totalDefects:
+          type: integer
+        todayDefects:
+          type: integer
+        totalPhotos:
+          type: integer
+        openSessions:
+          type: integer
+        closedSessions:
+          type: integer
+        avgDefectsPerSession:
+          type: number
+      required:
+        - totalSessions
+        - todaySessions
+        - totalDefects
+        - todayDefects
+        - totalPhotos
+        - openSessions
+        - closedSessions
+        - avgDefectsPerSession
+
+    CategoryStat:
+      type: object
+      properties:
+        category:
+          type: string
+        count:
+          type: integer
+        percentage:
+          type: number
+      required:
+        - category
+        - count
+        - percentage
+
+    DailyStat:
+      type: object
+      properties:
+        date:
+          type: string
+        sessions:
+          type: integer
+        defects:
+          type: integer
+      required:
+        - date
+        - sessions
+        - defects
+
+    RequestUploadUrlBody:
+      type: object
+      properties:
+        name:
+          type: string
+        size:
+          type: integer
+        contentType:
+          type: string
+      required:
+        - name
+        - size
+        - contentType
+
+    RequestUploadUrlResponse:
+      type: object
+      properties:
+        uploadURL:
+          type: string
+        objectPath:
+          type: string
+      required:
+        - uploadURL
+        - objectPath

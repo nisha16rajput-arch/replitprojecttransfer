@@ -1,0 +1,109 @@
+import { Link, useLocation } from "wouter";
+import { 
+  BarChart3, 
+  ClipboardList, 
+  PlusCircle, 
+  Settings, 
+  Menu
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useState } from "react";
+
+interface LayoutProps {
+  children: React.ReactNode;
+}
+
+export function Layout({ children }: LayoutProps) {
+  const [location] = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navItems = [
+    { name: "Dashboard", href: "/", icon: BarChart3 },
+    { name: "Sessions", href: "/sessions", icon: ClipboardList },
+    { name: "New Scan", href: "/sessions/new", icon: PlusCircle },
+  ];
+
+  const NavLinks = () => (
+    <>
+      <div className="flex flex-col gap-1 w-full mt-4">
+        {navItems.map((item) => {
+          const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+          const Icon = item.icon;
+          return (
+            <Link key={item.href} href={item.href} onClick={() => setMobileMenuOpen(false)}>
+              <div
+                className={`flex items-center gap-3 px-3 py-2 rounded-md transition-colors cursor-pointer ${
+                  isActive 
+                    ? "bg-primary text-primary-foreground font-medium" 
+                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+                <span>{item.name}</span>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-[100dvh] flex flex-col md:flex-row bg-background w-full">
+      {/* Mobile Header */}
+      <header className="md:hidden flex items-center justify-between p-4 border-b bg-card">
+        <div className="flex items-center gap-2">
+          <div className="h-8 w-8 bg-primary rounded flex items-center justify-center text-primary-foreground font-bold">
+            DT
+          </div>
+          <span className="font-bold text-lg">Defect Tracker</span>
+        </div>
+        <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <Menu className="h-6 w-6" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-64 bg-sidebar text-sidebar-foreground border-sidebar-border p-4">
+            <div className="flex items-center gap-2 mb-6 px-2">
+              <div className="h-8 w-8 bg-primary rounded flex items-center justify-center text-primary-foreground font-bold">
+                DT
+              </div>
+              <span className="font-bold text-lg">Defect Tracker</span>
+            </div>
+            <NavLinks />
+          </SheetContent>
+        </Sheet>
+      </header>
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex flex-col w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border shrink-0">
+        <div className="p-4 flex flex-col h-full">
+          <div className="flex items-center gap-3 px-2 py-4">
+            <div className="h-8 w-8 bg-primary rounded flex items-center justify-center text-primary-foreground font-bold shadow-sm">
+              DT
+            </div>
+            <span className="font-bold tracking-wide text-lg">Defect Tracker</span>
+          </div>
+          
+          <nav className="flex-1 mt-4">
+            <NavLinks />
+          </nav>
+          
+          <div className="mt-auto border-t border-sidebar-border pt-4">
+            <Button variant="ghost" className="w-full justify-start text-sidebar-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent">
+              <Settings className="mr-2 h-4 w-4" />
+              Settings
+            </Button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden h-screen overflow-y-auto">
+        {children}
+      </main>
+    </div>
+  );
+}
