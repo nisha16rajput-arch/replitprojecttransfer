@@ -36,7 +36,8 @@ export interface DefectEntry {
   /** @nullable */
   description: string | null;
   quantity: number;
-  severity: string;
+  severity: number;
+  severityCategory: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -85,14 +86,16 @@ export interface CreateDefectEntryBody {
   category: string;
   description?: string;
   quantity?: number;
-  severity: string;
+  severity: number;
+  severityCategory: string;
 }
 
 export interface UpdateDefectEntryBody {
   category?: string;
   description?: string;
   quantity?: number;
-  severity?: string;
+  severity?: number;
+  severityCategory?: string;
 }
 
 export interface AddPhotoBody {

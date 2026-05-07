@@ -547,6 +547,8 @@ components:
         quantity:
           type: integer
         severity:
+          type: integer
+        severityCategory:
           type: string
         createdAt:
           type: string
@@ -559,6 +561,7 @@ components:
         - description
         - quantity
         - severity
+        - severityCategory
         - createdAt
         - updatedAt
 
@@ -572,10 +575,13 @@ components:
         quantity:
           type: integer
         severity:
+          type: integer
+        severityCategory:
           type: string
       required:
         - category
         - severity
+        - severityCategory
 
     UpdateDefectEntryBody:
       type: object
@@ -587,6 +593,8 @@ components:
         quantity:
           type: integer
         severity:
+          type: integer
+        severityCategory:
           type: string
 
     DefectPhoto:

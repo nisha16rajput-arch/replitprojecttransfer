@@ -51,16 +51,21 @@ const CATEGORIES = [
   "Other",
 ];
 
-const SEVERITIES = [
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-  { value: "critical", label: "Critical" },
-];
+const SEVERITY_CATEGORY_OPTIONS = ["V1+", "V1", "V2"] as const;
+
+const SEVERITY_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+function getSeverityColor(n: number) {
+  if (n >= 9) return "text-red-600";
+  if (n >= 7) return "text-orange-500";
+  if (n >= 4) return "text-amber-500";
+  return "text-blue-500";
+}
 
 const schema = z.object({
   category: z.string().min(1, "Category is required"),
-  severity: z.string().min(1, "Severity is required"),
+  severity: z.coerce.number().int().min(1).max(10),
+  severityCategory: z.enum(["V1+", "V1", "V2"]),
   quantity: z.coerce.number().int().min(1, "Quantity must be at least 1"),
   description: z.string().optional(),
 });
@@ -92,7 +97,8 @@ export default function AddDefect() {
     resolver: zodResolver(schema),
     defaultValues: {
       category: "",
-      severity: "medium",
+      severity: 5,
+      severityCategory: "V2",
       quantity: 1,
       description: "",
     },
@@ -103,6 +109,7 @@ export default function AddDefect() {
       form.reset({
         category: existingDefect.category,
         severity: existingDefect.severity,
+        severityCategory: (existingDefect.severityCategory as "V1+" | "V1" | "V2") ?? "V2",
         quantity: existingDefect.quantity,
         description: existingDefect.description ?? "",
       });
@@ -141,6 +148,7 @@ export default function AddDefect() {
     const body = {
       category: data.category,
       severity: data.severity,
+      severityCategory: data.severityCategory,
       quantity: data.quantity,
       ...(data.description ? { description: data.description } : {}),
     };
@@ -152,6 +160,7 @@ export default function AddDefect() {
   };
 
   const isPending = createDefect.isPending || updateDefect.isPending;
+  const watchedSeverity = form.watch("severity");
 
   return (
     <Layout>
@@ -216,17 +225,27 @@ export default function AddDefect() {
                     name="severity"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Severity *</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
+                        <FormLabel>
+                          Severity *{" "}
+                          <span className={`font-bold ${getSeverityColor(Number(watchedSeverity))}`}>
+                            {watchedSeverity}/10
+                          </span>
+                        </FormLabel>
+                        <Select
+                          onValueChange={(val) => field.onChange(parseInt(val, 10))}
+                          value={String(field.value)}
+                        >
                           <FormControl>
                             <SelectTrigger data-testid="select-severity">
                               <SelectValue />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {SEVERITIES.map((s) => (
-                              <SelectItem key={s.value} value={s.value}>
-                                {s.label}
+                            {SEVERITY_NUMBERS.map((n) => (
+                              <SelectItem key={n} value={String(n)}>
+                                <span className={getSeverityColor(n)}>
+                                  {n} — {n <= 3 ? "Minor" : n <= 6 ? "Moderate" : n <= 8 ? "Major" : "Critical"}
+                                </span>
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -238,23 +257,48 @@ export default function AddDefect() {
 
                   <FormField
                     control={form.control}
-                    name="quantity"
+                    name="severityCategory"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Quantity *</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min={1}
-                            {...field}
-                            data-testid="input-quantity"
-                          />
-                        </FormControl>
+                        <FormLabel>Severity Category *</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger data-testid="select-severity-category">
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {SEVERITY_CATEGORY_OPTIONS.map((opt) => (
+                              <SelectItem key={opt} value={opt}>
+                                {opt}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
                 </div>
+
+                <FormField
+                  control={form.control}
+                  name="quantity"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quantity *</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min={1}
+                          {...field}
+                          data-testid="input-quantity"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 <FormField
                   control={form.control}
@@ -266,7 +310,7 @@ export default function AddDefect() {
                         <Textarea
                           {...field}
                           placeholder="Describe the defect in detail..."
-                          rows={4}
+                          rows={3}
                           data-testid="input-description"
                         />
                       </FormControl>

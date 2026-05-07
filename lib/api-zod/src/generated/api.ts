@@ -69,7 +69,8 @@ export const GetSessionResponse = zod.object({
       category: zod.string(),
       description: zod.string().nullable(),
       quantity: zod.number(),
-      severity: zod.string(),
+      severity: zod.number(),
+      severityCategory: zod.string(),
       createdAt: zod.string(),
       updatedAt: zod.string(),
     }),
@@ -132,7 +133,8 @@ export const ListSessionDefectsResponseItem = zod.object({
   category: zod.string(),
   description: zod.string().nullable(),
   quantity: zod.number(),
-  severity: zod.string(),
+  severity: zod.number(),
+  severityCategory: zod.string(),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });
@@ -151,7 +153,8 @@ export const CreateDefectEntryBody = zod.object({
   category: zod.string(),
   description: zod.string().optional(),
   quantity: zod.number().optional(),
-  severity: zod.string(),
+  severity: zod.number(),
+  severityCategory: zod.string(),
 });
 
 /**
@@ -166,7 +169,8 @@ export const UpdateDefectEntryBody = zod.object({
   category: zod.string().optional(),
   description: zod.string().optional(),
   quantity: zod.number().optional(),
-  severity: zod.string().optional(),
+  severity: zod.number().optional(),
+  severityCategory: zod.string().optional(),
 });
 
 export const UpdateDefectEntryResponse = zod.object({
@@ -175,7 +179,8 @@ export const UpdateDefectEntryResponse = zod.object({
   category: zod.string(),
   description: zod.string().nullable(),
   quantity: zod.number(),
-  severity: zod.string(),
+  severity: zod.number(),
+  severityCategory: zod.string(),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });

@@ -40,11 +40,24 @@ import {
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 
-const SEVERITY_COLORS: Record<string, string> = {
-  low: "bg-blue-100 text-blue-800 border-blue-200",
-  medium: "bg-amber-100 text-amber-800 border-amber-200",
-  high: "bg-orange-100 text-orange-800 border-orange-200",
-  critical: "bg-red-100 text-red-800 border-red-200",
+function getSeverityStyle(severity: number): string {
+  if (severity >= 9) return "bg-red-100 text-red-800 border-red-200";
+  if (severity >= 7) return "bg-orange-100 text-orange-800 border-orange-200";
+  if (severity >= 4) return "bg-amber-100 text-amber-800 border-amber-200";
+  return "bg-blue-100 text-blue-800 border-blue-200";
+}
+
+function getSeverityLabel(severity: number): string {
+  if (severity >= 9) return "Critical";
+  if (severity >= 7) return "Major";
+  if (severity >= 4) return "Moderate";
+  return "Minor";
+}
+
+const SEVERITY_CATEGORY_STYLES: Record<string, string> = {
+  "V1+": "bg-red-100 text-red-800 border-red-300",
+  "V1": "bg-orange-100 text-orange-800 border-orange-300",
+  "V2": "bg-slate-100 text-slate-700 border-slate-300",
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -246,9 +259,14 @@ export default function SessionDetail() {
                           {defect.category}
                         </span>
                         <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${SEVERITY_COLORS[defect.severity] ?? ""}`}
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${getSeverityStyle(defect.severity)}`}
                         >
-                          {defect.severity.charAt(0).toUpperCase() + defect.severity.slice(1)}
+                          {defect.severity}/10 · {getSeverityLabel(defect.severity)}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${SEVERITY_CATEGORY_STYLES[defect.severityCategory] ?? "bg-secondary text-secondary-foreground"}`}
+                        >
+                          {defect.severityCategory}
                         </span>
                         <span className="text-sm text-muted-foreground">
                           Qty: <span className="font-medium text-foreground">{defect.quantity}</span>

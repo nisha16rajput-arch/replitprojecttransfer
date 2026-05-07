@@ -9,7 +9,8 @@ export const defectEntriesTable = pgTable("defect_entries", {
   category: text("category").notNull(),
   description: text("description"),
   quantity: integer("quantity").notNull().default(1),
-  severity: text("severity").notNull().default("medium"),
+  severity: integer("severity").notNull().default(5),
+  severityCategory: text("severity_category").notNull().default("V2"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
