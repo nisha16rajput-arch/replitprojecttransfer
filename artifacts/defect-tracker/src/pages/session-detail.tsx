@@ -268,9 +268,6 @@ export default function SessionDetail() {
                         >
                           {defect.severityCategory}
                         </span>
-                        <span className="text-sm text-muted-foreground">
-                          Qty: <span className="font-medium text-foreground">{defect.quantity}</span>
-                        </span>
                       </div>
                       {defect.description && (
                         <p className="text-sm text-muted-foreground">{defect.description}</p>

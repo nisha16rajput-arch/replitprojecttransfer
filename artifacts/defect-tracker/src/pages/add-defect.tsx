@@ -66,7 +66,6 @@ const schema = z.object({
   category: z.string().min(1, "Category is required"),
   severity: z.coerce.number().int().min(1).max(10),
   severityCategory: z.enum(["V1+", "V1", "V2"]),
-  quantity: z.coerce.number().int().min(1, "Quantity must be at least 1"),
   description: z.string().optional(),
 });
 
@@ -99,7 +98,6 @@ export default function AddDefect() {
       category: "",
       severity: 5,
       severityCategory: "V2",
-      quantity: 1,
       description: "",
     },
   });
@@ -110,7 +108,6 @@ export default function AddDefect() {
         category: existingDefect.category,
         severity: existingDefect.severity,
         severityCategory: (existingDefect.severityCategory as "V1+" | "V1" | "V2") ?? "V2",
-        quantity: existingDefect.quantity,
         description: existingDefect.description ?? "",
       });
     }
@@ -149,7 +146,6 @@ export default function AddDefect() {
       category: data.category,
       severity: data.severity,
       severityCategory: data.severityCategory,
-      quantity: data.quantity,
       ...(data.description ? { description: data.description } : {}),
     };
     if (isEdit && defectId) {
@@ -280,25 +276,6 @@ export default function AddDefect() {
                     )}
                   />
                 </div>
-
-                <FormField
-                  control={form.control}
-                  name="quantity"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Quantity *</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min={1}
-                          {...field}
-                          data-testid="input-quantity"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
 
                 <FormField
                   control={form.control}
