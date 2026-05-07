@@ -1,9 +1,10 @@
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
-import { useCreateSession, getListSessionsQueryKey } from "@workspace/api-client-react";
+import { useCreateSession, useListSessions, getListSessionsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Card,
@@ -21,8 +22,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ScanBarcode, ArrowLeft, Keyboard } from "lucide-react";
+import { ScanBarcode, ArrowLeft, Keyboard, Users, PlusCircle, AlertCircle, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
 
 const schema = z.object({
   barcode: z.string().min(1, "Barcode is required"),
@@ -35,6 +37,7 @@ export default function NewSession() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [debouncedBarcode, setDebouncedBarcode] = useState("");
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -43,6 +46,32 @@ export default function NewSession() {
       operatorName: "",
     },
   });
+
+  const barcodeValue = form.watch("barcode");
+
+  // Debounce barcode input by 350ms
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedBarcode(barcodeValue.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [barcodeValue]);
+
+  // Look up existing sessions with this barcode
+  const { data: searchResults, isFetching: isLooking } = useListSessions(
+    { params: { search: debouncedBarcode } },
+    {
+      query: {
+        enabled: debouncedBarcode.length > 0,
+        queryKey: getListSessionsQueryKey({ search: debouncedBarcode }),
+      },
+    }
+  );
+
+  // Find exact barcode match (case-insensitive)
+  const existingSession = searchResults?.find(
+    (s) => s.barcode.toLowerCase() === debouncedBarcode.toLowerCase()
+  );
 
   const createSession = useCreateSession({
     mutation: {
@@ -66,6 +95,10 @@ export default function NewSession() {
     });
   };
 
+  const showLookup = debouncedBarcode.length > 0 && !isLooking;
+  const showFound = showLookup && !!existingSession;
+  const showNotFound = showLookup && !existingSession && debouncedBarcode === barcodeValue.trim();
+
   return (
     <Layout>
       <div className="p-6 max-w-2xl mx-auto w-full flex flex-col gap-6">
@@ -81,6 +114,7 @@ export default function NewSession() {
           </div>
         </div>
 
+        {/* Barcode input card */}
         <Card className="border-2 border-primary/20 shadow-md bg-gradient-to-br from-primary/5 to-background">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-3">
@@ -119,36 +153,117 @@ export default function NewSession() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="operatorName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          placeholder="Operator name (optional)"
-                          data-testid="input-operator"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                {/* Existing session found — join prompt */}
+                {showFound && existingSession && (
+                  <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-4 flex flex-col gap-3">
+                    <div className="flex items-start gap-3">
+                      <Users className="h-5 w-5 text-amber-600 mt-0.5 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-amber-900 text-sm">
+                          Session already exists for this barcode
+                        </p>
+                        <p className="text-amber-700 text-xs mt-0.5">
+                          Started {format(new Date(existingSession.scannedAt), "MMM d 'at' h:mm a")}
+                          {existingSession.operatorName && ` · ${existingSession.operatorName}`}
+                        </p>
+                        <div className="flex gap-3 mt-1 text-xs text-amber-700 font-medium">
+                          <span>{existingSession.defectCount} defect{existingSession.defectCount !== 1 ? "s" : ""}</span>
+                          <span>·</span>
+                          <span>{existingSession.photoCount} photo{existingSession.photoCount !== 1 ? "s" : ""}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        className="flex-1 gap-2 bg-amber-600 hover:bg-amber-700 text-white"
+                        onClick={() => navigate(`/sessions/${existingSession.id}`)}
+                      >
+                        <ArrowRight className="h-4 w-4" />
+                        Join & Add Defects
+                      </Button>
+                    </div>
+                    <div className="border-t border-amber-200 pt-3">
+                      <p className="text-xs text-amber-700 mb-2 flex items-center gap-1">
+                        <AlertCircle className="h-3 w-3" />
+                        Or start a separate session for this barcode:
+                      </p>
+                      <FormField
+                        control={form.control}
+                        name="operatorName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                placeholder="Your operator name (optional)"
+                                className="text-sm h-9"
+                                data-testid="input-operator"
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <Button
+                        type="submit"
+                        variant="outline"
+                        className="w-full mt-2 gap-2 border-amber-300 text-amber-800 hover:bg-amber-100"
+                        disabled={createSession.isPending}
+                      >
+                        <PlusCircle className="h-4 w-4" />
+                        {createSession.isPending ? "Creating..." : "Create New Session"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
 
-                <Button
-                  type="submit"
-                  className="w-full h-12 text-base font-semibold gap-2 shadow-sm"
-                  disabled={createSession.isPending}
-                  data-testid="button-create-session"
-                >
-                  <ScanBarcode className="h-5 w-5" />
-                  {createSession.isPending ? "Creating..." : "Create Session & Log Defects"}
-                </Button>
+                {/* No existing session — normal create form */}
+                {(showNotFound || debouncedBarcode.length === 0) && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="operatorName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder="Operator name (optional)"
+                              data-testid="input-operator"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <Button
+                      type="submit"
+                      className="w-full h-12 text-base font-semibold gap-2 shadow-sm"
+                      disabled={createSession.isPending || isLooking}
+                      data-testid="button-create-session"
+                    >
+                      <ScanBarcode className="h-5 w-5" />
+                      {createSession.isPending
+                        ? "Creating..."
+                        : isLooking
+                        ? "Checking barcode..."
+                        : "Create Session & Log Defects"}
+                    </Button>
+                  </>
+                )}
               </form>
             </Form>
           </CardContent>
         </Card>
+
+        {/* Info card about multi-user feature */}
+        <div className="flex items-start gap-2 text-sm text-muted-foreground px-1">
+          <Users className="h-4 w-4 mt-0.5 shrink-0" />
+          <p>
+            Multiple operators can scan the same barcode to add defects to the same session together.
+          </p>
+        </div>
       </div>
     </Layout>
   );
