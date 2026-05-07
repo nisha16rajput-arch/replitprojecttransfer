@@ -47,10 +47,6 @@ paths:
           in: query
           schema:
             type: string
-        - name: status
-          in: query
-          schema:
-            type: string
         - name: search
           in: query
           schema:
@@ -452,8 +448,6 @@ components:
           type: ["string", "null"]
         notes:
           type: ["string", "null"]
-        status:
-          type: string
         defectCount:
           type: integer
         photoCount:
@@ -470,7 +464,6 @@ components:
         - location
         - operatorName
         - notes
-        - status
         - defectCount
         - photoCount
         - scannedAt
@@ -490,8 +483,6 @@ components:
           type: ["string", "null"]
         notes:
           type: ["string", "null"]
-        status:
-          type: string
         scannedAt:
           type: string
         createdAt:
@@ -512,7 +503,6 @@ components:
         - location
         - operatorName
         - notes
-        - status
         - scannedAt
         - createdAt
         - updatedAt
@@ -541,8 +531,6 @@ components:
         operatorName:
           type: string
         notes:
-          type: string
-        status:
           type: string
 
     DefectEntry:
@@ -649,10 +637,6 @@ components:
           type: integer
         totalPhotos:
           type: integer
-        openSessions:
-          type: integer
-        closedSessions:
-          type: integer
         avgDefectsPerSession:
           type: number
       required:
@@ -661,8 +645,6 @@ components:
         - totalDefects
         - todayDefects
         - totalPhotos
-        - openSessions
-        - closedSessions
         - avgDefectsPerSession
 
     CategoryStat:

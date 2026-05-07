@@ -10,13 +10,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
@@ -36,16 +29,12 @@ import {
   FileBox,
   Camera,
   AlertCircle,
-  Filter,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 
-const STATUS_ALL = "all";
-
 export default function Sessions() {
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState(STATUS_ALL);
   const [date, setDate] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const { toast } = useToast();
@@ -53,7 +42,6 @@ export default function Sessions() {
 
   const params: Record<string, string> = {};
   if (search) params.search = search;
-  if (status !== STATUS_ALL) params.status = status;
   if (date) params.date = date;
 
   const { data: sessions, isLoading } = useListSessions(
@@ -80,10 +68,6 @@ export default function Sessions() {
     }
   };
 
-  const severityColor: Record<string, string> = {
-    open: "bg-amber-100 text-amber-800 border-amber-200",
-    closed: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  };
 
   return (
     <Layout>
@@ -116,17 +100,6 @@ export default function Sessions() {
                 data-testid="input-search"
               />
             </div>
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="w-full sm:w-40" data-testid="select-status">
-                <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={STATUS_ALL}>All Statuses</SelectItem>
-                <SelectItem value="open">Open</SelectItem>
-                <SelectItem value="closed">Closed</SelectItem>
-              </SelectContent>
-            </Select>
             <Input
               type="date"
               value={date}
@@ -134,10 +107,10 @@ export default function Sessions() {
               className="w-full sm:w-44"
               data-testid="input-date"
             />
-            {(search || status !== STATUS_ALL || date) && (
+            {(search || date) && (
               <Button
                 variant="ghost"
-                onClick={() => { setSearch(""); setStatus(STATUS_ALL); setDate(""); }}
+                onClick={() => { setSearch(""); setDate(""); }}
               >
                 Clear
               </Button>
@@ -177,11 +150,6 @@ export default function Sessions() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-foreground font-mono">
                           {session.barcode}
-                        </span>
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${severityColor[session.status] ?? "bg-secondary text-secondary-foreground"}`}
-                        >
-                          {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
                         </span>
                       </div>
                       <div className="text-sm text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -225,11 +193,11 @@ export default function Sessions() {
                 <FileBox className="h-12 w-12 text-muted-foreground/50" />
                 <h3 className="font-medium text-lg">No sessions found</h3>
                 <p className="text-muted-foreground text-sm max-w-xs">
-                  {search || status !== STATUS_ALL || date
+                  {search || date
                     ? "Try adjusting your filters."
                     : "Start by scanning your first defect card."}
                 </p>
-                {!search && status === STATUS_ALL && !date && (
+                {!search && !date && (
                   <Link href="/sessions/new">
                     <Button className="mt-2">Start Scan</Button>
                   </Link>

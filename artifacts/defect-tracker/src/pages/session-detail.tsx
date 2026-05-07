@@ -4,7 +4,6 @@ import { Layout } from "@/components/layout";
 import {
   useGetSession,
   getGetSessionQueryKey,
-  useUpdateSession,
   useDeleteDefectEntry,
   getListSessionDefectsQueryKey,
   useDeletePhoto,
@@ -13,15 +12,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -80,15 +71,6 @@ export default function SessionDetail() {
     query: { enabled: !!id, queryKey: getGetSessionQueryKey(id) },
   });
 
-  const updateSession = useUpdateSession({
-    mutation: {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getGetSessionQueryKey(id) });
-        toast({ title: "Session updated" });
-      },
-    },
-  });
-
   const deleteDefect = useDeleteDefectEntry({
     mutation: {
       onSuccess: () => {
@@ -118,10 +100,6 @@ export default function SessionDetail() {
       },
     },
   });
-
-  const handleStatusChange = (newStatus: string) => {
-    updateSession.mutate({ id, data: { status: newStatus } });
-  };
 
   const handleExport = () => {
     window.open(`/api/export?startDate=${session?.scannedAt?.split("T")[0]}&endDate=${session?.scannedAt?.split("T")[0]}`, "_blank");
@@ -173,16 +151,6 @@ export default function SessionDetail() {
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <Select value={session.status} onValueChange={handleStatusChange}>
-              <SelectTrigger className="w-32" data-testid="select-status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="open">Open</SelectItem>
-                <SelectItem value="closed">Closed</SelectItem>
-                <SelectItem value="in-review">In Review</SelectItem>
-              </SelectContent>
-            </Select>
             <Button variant="outline" onClick={handleExport} className="gap-2">
               <Download className="h-4 w-4" />
               Export

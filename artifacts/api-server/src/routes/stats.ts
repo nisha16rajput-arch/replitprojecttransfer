@@ -15,8 +15,6 @@ router.get("/stats", async (_req, res): Promise<void> => {
       COALESCE(SUM(s.defect_count), 0)::int AS "totalDefects",
       COALESCE(SUM(CASE WHEN s.scanned_at >= ${today} THEN s.defect_count ELSE 0 END), 0)::int AS "todayDefects",
       COALESCE(SUM(s.photo_count), 0)::int AS "totalPhotos",
-      COUNT(DISTINCT CASE WHEN s.status = 'open' THEN s.id END)::int AS "openSessions",
-      COUNT(DISTINCT CASE WHEN s.status = 'closed' THEN s.id END)::int AS "closedSessions",
       COALESCE(AVG(s.defect_count), 0) AS "avgDefectsPerSession"
     FROM scan_sessions s
   `);
@@ -28,8 +26,6 @@ router.get("/stats", async (_req, res): Promise<void> => {
     totalDefects: totals.totalDefects ?? 0,
     todayDefects: totals.todayDefects ?? 0,
     totalPhotos: totals.totalPhotos ?? 0,
-    openSessions: totals.openSessions ?? 0,
-    closedSessions: totals.closedSessions ?? 0,
     avgDefectsPerSession: parseFloat(String(totals.avgDefectsPerSession ?? 0)),
   });
 });

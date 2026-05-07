@@ -22,7 +22,6 @@ export interface Session {
   operatorName: string | null;
   /** @nullable */
   notes: string | null;
-  status: string;
   defectCount: number;
   photoCount: number;
   scannedAt: string;
@@ -62,7 +61,6 @@ export interface SessionDetail {
   operatorName: string | null;
   /** @nullable */
   notes: string | null;
-  status: string;
   scannedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -81,7 +79,6 @@ export interface UpdateSessionBody {
   location?: string;
   operatorName?: string;
   notes?: string;
-  status?: string;
 }
 
 export interface CreateDefectEntryBody {
@@ -110,8 +107,6 @@ export interface DashboardStats {
   totalDefects: number;
   todayDefects: number;
   totalPhotos: number;
-  openSessions: number;
-  closedSessions: number;
   avgDefectsPerSession: number;
 }
 
@@ -140,7 +135,6 @@ export interface RequestUploadUrlResponse {
 
 export type ListSessionsParams = {
   date?: string;
-  status?: string;
   search?: string;
 };
 

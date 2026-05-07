@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, CheckCircle2, Clock, Download, FileBox, Camera, ScanBarcode, ArrowRight } from "lucide-react";
+import { AlertCircle, Download, FileBox, Camera, ScanBarcode, ArrowRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 
@@ -58,13 +58,6 @@ export default function Dashboard() {
             icon={AlertCircle} 
             loading={statsLoading} 
             valueClassName={stats?.todayDefects && stats.todayDefects > 0 ? "text-destructive" : ""}
-          />
-          <StatCard 
-            title="Open Sessions" 
-            value={stats?.openSessions} 
-            subtitle={`${stats?.closedSessions || 0} closed`}
-            icon={Clock} 
-            loading={statsLoading} 
           />
           <StatCard 
             title="Total Photos" 

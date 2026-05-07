@@ -8,7 +8,6 @@ export const scanSessionsTable = pgTable("scan_sessions", {
   location: text("location"),
   operatorName: text("operator_name"),
   notes: text("notes"),
-  status: text("status").notNull().default("open"),
   defectCount: integer("defect_count").notNull().default(0),
   photoCount: integer("photo_count").notNull().default(0),
   scannedAt: timestamp("scanned_at", { withTimezone: true }).notNull().defaultNow(),

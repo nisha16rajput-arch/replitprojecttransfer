@@ -19,7 +19,6 @@ export const HealthCheckResponse = zod.object({
  */
 export const ListSessionsQueryParams = zod.object({
   date: zod.coerce.string().optional(),
-  status: zod.coerce.string().optional(),
   search: zod.coerce.string().optional(),
 });
 
@@ -29,7 +28,6 @@ export const ListSessionsResponseItem = zod.object({
   location: zod.string().nullable(),
   operatorName: zod.string().nullable(),
   notes: zod.string().nullable(),
-  status: zod.string(),
   defectCount: zod.number(),
   photoCount: zod.number(),
   scannedAt: zod.string(),
@@ -61,7 +59,6 @@ export const GetSessionResponse = zod.object({
   location: zod.string().nullable(),
   operatorName: zod.string().nullable(),
   notes: zod.string().nullable(),
-  status: zod.string(),
   scannedAt: zod.string(),
   createdAt: zod.string(),
   updatedAt: zod.string(),
@@ -100,7 +97,6 @@ export const UpdateSessionBody = zod.object({
   location: zod.string().optional(),
   operatorName: zod.string().optional(),
   notes: zod.string().optional(),
-  status: zod.string().optional(),
 });
 
 export const UpdateSessionResponse = zod.object({
@@ -109,7 +105,6 @@ export const UpdateSessionResponse = zod.object({
   location: zod.string().nullable(),
   operatorName: zod.string().nullable(),
   notes: zod.string().nullable(),
-  status: zod.string(),
   defectCount: zod.number(),
   photoCount: zod.number(),
   scannedAt: zod.string(),
@@ -241,8 +236,6 @@ export const GetStatsResponse = zod.object({
   totalDefects: zod.number(),
   todayDefects: zod.number(),
   totalPhotos: zod.number(),
-  openSessions: zod.number(),
-  closedSessions: zod.number(),
   avgDefectsPerSession: zod.number(),
 });
 

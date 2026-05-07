@@ -19,14 +19,11 @@ router.get("/sessions", async (req, res): Promise<void> => {
     return;
   }
 
-  const { date, status, search } = parsed.data;
+  const { date, search } = parsed.data;
   const conditions = [];
 
   if (date) {
     conditions.push(sql`DATE(${scanSessionsTable.scannedAt}) = ${date}`);
-  }
-  if (status) {
-    conditions.push(eq(scanSessionsTable.status, status));
   }
   if (search) {
     conditions.push(ilike(scanSessionsTable.barcode, `%${search}%`));
