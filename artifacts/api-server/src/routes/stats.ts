@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, scanSessionsTable, defectEntriesTable, defectPhotosTable } from "@workspace/db";
-import { sql, eq } from "drizzle-orm";
+import { db } from "@workspace/db";
+import { sql } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -20,17 +20,30 @@ router.get("/stats", async (_req, res): Promise<void> => {
   `);
   const totals = totalsResult.rows[0] as any;
 
+  const totalSessions = Number(totals.totalSessions ?? 0);
+  const todaySessions = Number(totals.todaySessions ?? 0);
+  const totalDefects = Number(totals.totalDefects ?? 0);
+  const todayDefects = Number(totals.todayDefects ?? 0);
+
+  const rph = totalSessions > 0 ? Math.round((totalDefects / totalSessions) * 100 * 10) / 10 : 0;
+  const todayRph = todaySessions > 0 ? Math.round((todayDefects / todaySessions) * 100 * 10) / 10 : 0;
+
   res.json({
-    totalSessions: totals.totalSessions ?? 0,
-    todaySessions: totals.todaySessions ?? 0,
-    totalDefects: totals.totalDefects ?? 0,
-    todayDefects: totals.todayDefects ?? 0,
-    totalPhotos: totals.totalPhotos ?? 0,
+    totalSessions,
+    todaySessions,
+    totalDefects,
+    todayDefects,
+    totalPhotos: Number(totals.totalPhotos ?? 0),
     avgDefectsPerSession: parseFloat(String(totals.avgDefectsPerSession ?? 0)),
+    rph,
+    todayRph,
   });
 });
 
 router.get("/stats/categories", async (_req, res): Promise<void> => {
+  const sessionCountResult = await db.execute(sql`SELECT COUNT(*)::int AS total FROM scan_sessions`);
+  const totalSessions = Number((sessionCountResult.rows[0] as any)?.total ?? 0);
+
   const results = await db.execute(sql`
     SELECT
       d.category,
@@ -40,13 +53,17 @@ router.get("/stats/categories", async (_req, res): Promise<void> => {
     ORDER BY count DESC
   `);
 
-  const total = results.rows.reduce((sum: number, row: any) => sum + Number(row.count), 0);
+  const totalDefects = results.rows.reduce((sum: number, row: any) => sum + Number(row.count), 0);
 
-  const stats = results.rows.map((row: any) => ({
-    category: row.category,
-    count: Number(row.count),
-    percentage: total > 0 ? Math.round((Number(row.count) / total) * 100 * 10) / 10 : 0,
-  }));
+  const stats = results.rows.map((row: any) => {
+    const count = Number(row.count);
+    return {
+      category: row.category,
+      count,
+      percentage: totalDefects > 0 ? Math.round((count / totalDefects) * 100 * 10) / 10 : 0,
+      rph: totalSessions > 0 ? Math.round((count / totalSessions) * 100 * 10) / 10 : 0,
+    };
+  });
 
   res.json(stats);
 });
@@ -56,7 +73,12 @@ router.get("/stats/daily", async (_req, res): Promise<void> => {
     SELECT
       DATE(s.scanned_at)::text AS date,
       COUNT(DISTINCT s.id)::int AS sessions,
-      COALESCE(SUM(s.defect_count), 0)::int AS defects
+      COALESCE(SUM(s.defect_count), 0)::int AS defects,
+      CASE
+        WHEN COUNT(DISTINCT s.id) > 0
+        THEN ROUND(COALESCE(SUM(s.defect_count), 0) * 100.0 / COUNT(DISTINCT s.id), 1)
+        ELSE 0
+      END AS rph
     FROM scan_sessions s
     WHERE s.scanned_at >= NOW() - INTERVAL '30 days'
     GROUP BY DATE(s.scanned_at)
@@ -67,6 +89,7 @@ router.get("/stats/daily", async (_req, res): Promise<void> => {
     date: row.date,
     sessions: Number(row.sessions),
     defects: Number(row.defects),
+    rph: parseFloat(String(row.rph ?? 0)),
   }));
 
   res.json(stats);

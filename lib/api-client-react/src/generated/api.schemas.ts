@@ -108,18 +108,22 @@ export interface DashboardStats {
   todayDefects: number;
   totalPhotos: number;
   avgDefectsPerSession: number;
+  rph: number;
+  todayRph: number;
 }
 
 export interface CategoryStat {
   category: string;
   count: number;
   percentage: number;
+  rph: number;
 }
 
 export interface DailyStat {
   date: string;
   sessions: number;
   defects: number;
+  rph: number;
 }
 
 export interface RequestUploadUrlBody {

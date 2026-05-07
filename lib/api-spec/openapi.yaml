@@ -639,6 +639,10 @@ components:
           type: integer
         avgDefectsPerSession:
           type: number
+        rph:
+          type: number
+        todayRph:
+          type: number
       required:
         - totalSessions
         - todaySessions
@@ -646,6 +650,8 @@ components:
         - todayDefects
         - totalPhotos
         - avgDefectsPerSession
+        - rph
+        - todayRph
 
     CategoryStat:
       type: object
@@ -656,10 +662,13 @@ components:
           type: integer
         percentage:
           type: number
+        rph:
+          type: number
       required:
         - category
         - count
         - percentage
+        - rph
 
     DailyStat:
       type: object
@@ -670,10 +679,13 @@ components:
           type: integer
         defects:
           type: integer
+        rph:
+          type: number
       required:
         - date
         - sessions
         - defects
+        - rph
 
     RequestUploadUrlBody:
       type: object

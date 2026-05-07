@@ -237,6 +237,8 @@ export const GetStatsResponse = zod.object({
   todayDefects: zod.number(),
   totalPhotos: zod.number(),
   avgDefectsPerSession: zod.number(),
+  rph: zod.number(),
+  todayRph: zod.number(),
 });
 
 /**
@@ -246,6 +248,7 @@ export const GetCategoryStatsResponseItem = zod.object({
   category: zod.string(),
   count: zod.number(),
   percentage: zod.number(),
+  rph: zod.number(),
 });
 export const GetCategoryStatsResponse = zod.array(GetCategoryStatsResponseItem);
 
@@ -256,6 +259,7 @@ export const GetDailyStatsResponseItem = zod.object({
   date: zod.string(),
   sessions: zod.number(),
   defects: zod.number(),
+  rph: zod.number(),
 });
 export const GetDailyStatsResponse = zod.array(GetDailyStatsResponseItem);
 

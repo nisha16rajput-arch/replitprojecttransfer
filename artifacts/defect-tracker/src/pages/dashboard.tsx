@@ -1,10 +1,13 @@
 import { Layout } from "@/components/layout";
-import { useGetStats, useGetCategoryStats, useGetDailyStats, useListSessions, getExportToExcelQueryKey } from "@workspace/api-client-react";
+import { useGetStats, useGetCategoryStats, useGetDailyStats, useListSessions } from "@workspace/api-client-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import {
+  ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, PieChart, Pie, Cell
+} from "recharts";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Download, FileBox, Camera, ScanBarcode, ArrowRight } from "lucide-react";
+import { AlertCircle, Download, FileBox, Camera, ScanBarcode, ArrowRight, Activity } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 
@@ -44,36 +47,44 @@ export default function Dashboard() {
 
         {/* Stats Row */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard 
-            title="Today's Sessions" 
-            value={stats?.todaySessions} 
-            subtitle={`${stats?.totalSessions || 0} total`}
-            icon={FileBox} 
-            loading={statsLoading} 
+          <StatCard
+            title="Today's Sessions"
+            value={stats?.todaySessions}
+            subtitle={`${stats?.totalSessions ?? 0} total`}
+            icon={FileBox}
+            loading={statsLoading}
           />
-          <StatCard 
-            title="Today's Defects" 
-            value={stats?.todayDefects} 
-            subtitle={`${stats?.totalDefects || 0} total`}
-            icon={AlertCircle} 
-            loading={statsLoading} 
+          <StatCard
+            title="Today's Defects"
+            value={stats?.todayDefects}
+            subtitle={`${stats?.totalDefects ?? 0} total`}
+            icon={AlertCircle}
+            loading={statsLoading}
             valueClassName={stats?.todayDefects && stats.todayDefects > 0 ? "text-destructive" : ""}
           />
-          <StatCard 
-            title="Total Photos" 
-            value={stats?.totalPhotos} 
+          <StatCard
+            title="Today's RPH"
+            value={stats?.todayRph !== undefined ? stats.todayRph.toFixed(1) : undefined}
+            subtitle={`Overall RPH: ${stats?.rph !== undefined ? stats.rph.toFixed(1) : '—'}`}
+            icon={Activity}
+            loading={statsLoading}
+            valueClassName={stats?.todayRph && stats.todayRph > 50 ? "text-destructive" : stats?.todayRph && stats.todayRph > 20 ? "text-amber-500" : ""}
+          />
+          <StatCard
+            title="Total Photos"
+            value={stats?.totalPhotos}
             subtitle="Uploaded evidence"
-            icon={Camera} 
-            loading={statsLoading} 
+            icon={Camera}
+            loading={statsLoading}
           />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Charts */}
+          {/* Daily Trend Chart with RPH */}
           <Card className="lg:col-span-2 shadow-sm">
             <CardHeader>
-              <CardTitle>Daily Defect Trend</CardTitle>
-              <CardDescription>Number of defects recorded over the last 30 days</CardDescription>
+              <CardTitle>Daily Trend</CardTitle>
+              <CardDescription>Defects (bars) and RPH — defects per 100 scans (line) over last 30 days</CardDescription>
             </CardHeader>
             <CardContent>
               {dailyLoading ? (
@@ -81,16 +92,42 @@ export default function Dashboard() {
               ) : dailyStats && dailyStats.length > 0 ? (
                 <div className="h-[300px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dailyStats} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <ComposedChart data={dailyStats} margin={{ top: 10, right: 20, left: -20, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                      <XAxis dataKey="date" tickFormatter={(val) => format(new Date(val), 'MMM d')} fontSize={12} tickMargin={10} axisLine={false} tickLine={false} />
-                      <YAxis fontSize={12} axisLine={false} tickLine={false} />
-                      <Tooltip 
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={(val) => format(new Date(val), 'MMM d')}
+                        fontSize={12}
+                        tickMargin={10}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        yAxisId="left"
+                        fontSize={12}
+                        axisLine={false}
+                        tickLine={false}
+                        label={{ value: 'Defects', angle: -90, position: 'insideLeft', offset: 20, style: { fontSize: 11, fill: '#94a3b8' } }}
+                      />
+                      <YAxis
+                        yAxisId="right"
+                        orientation="right"
+                        fontSize={12}
+                        axisLine={false}
+                        tickLine={false}
+                        label={{ value: 'RPH', angle: 90, position: 'insideRight', offset: 20, style: { fontSize: 11, fill: '#FF5500' } }}
+                      />
+                      <Tooltip
                         contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
                         labelFormatter={(val) => format(new Date(val), 'MMM d, yyyy')}
+                        formatter={(value: number, name: string) => {
+                          if (name === 'rph') return [`${value.toFixed(1)}`, 'RPH'];
+                          return [value, name === 'defects' ? 'Defects' : name];
+                        }}
                       />
-                      <Bar dataKey="defects" fill="var(--color-primary)" radius={[4, 4, 0, 0]} maxBarSize={40} />
-                    </BarChart>
+                      <Bar yAxisId="left" dataKey="defects" fill="var(--color-primary)" radius={[4, 4, 0, 0]} maxBarSize={40} name="defects" />
+                      <Line yAxisId="right" type="monotone" dataKey="rph" stroke="#FF5500" strokeWidth={2.5} dot={{ r: 4, fill: '#FF5500' }} activeDot={{ r: 6 }} name="rph" />
+                    </ComposedChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
@@ -101,25 +138,26 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
+          {/* Category breakdown with RPH */}
           <Card className="shadow-sm">
             <CardHeader>
               <CardTitle>Defect Categories</CardTitle>
-              <CardDescription>Breakdown by category</CardDescription>
+              <CardDescription>Count and RPH per category</CardDescription>
             </CardHeader>
             <CardContent>
               {categoryLoading ? (
                 <Skeleton className="h-[300px] w-full" />
               ) : categoryStats && categoryStats.length > 0 ? (
-                <div className="h-[300px] w-full flex flex-col">
-                  <div className="flex-1">
+                <div className="flex flex-col gap-3">
+                  <div className="h-[180px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
                           data={categoryStats}
                           cx="50%"
                           cy="50%"
-                          innerRadius={60}
-                          outerRadius={90}
+                          innerRadius={50}
+                          outerRadius={80}
                           paddingAngle={2}
                           dataKey="count"
                         >
@@ -127,16 +165,25 @@ export default function Dashboard() {
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                           ))}
                         </Pie>
-                        <Tooltip />
+                        <Tooltip formatter={(val: number, name: string) => [val, name === 'count' ? 'Defects' : name]} />
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 mt-4 max-h-32 overflow-y-auto pr-2">
+                  {/* Header row */}
+                  <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-1 text-xs font-medium text-muted-foreground border-b pb-1">
+                    <span>Category</span>
+                    <span className="text-right">Count</span>
+                    <span className="text-right">RPH</span>
+                  </div>
+                  <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-1">
                     {categoryStats.map((stat, i) => (
-                      <div key={stat.category} className="flex items-center gap-2 text-sm">
-                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                        <span className="truncate" title={stat.category}>{stat.category}</span>
-                        <span className="ml-auto font-medium text-muted-foreground">{stat.count}</span>
+                      <div key={stat.category} className="grid grid-cols-[1fr_auto_auto] gap-x-3 items-center px-1 py-0.5 rounded hover:bg-muted/50 transition-colors">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                          <span className="text-sm truncate" title={stat.category}>{stat.category}</span>
+                        </div>
+                        <span className="text-sm font-semibold text-right tabular-nums">{stat.count}</span>
+                        <span className="text-sm font-semibold text-right tabular-nums text-orange-500">{(stat.rph ?? 0).toFixed(1)}</span>
                       </div>
                     ))}
                   </div>
@@ -175,26 +222,10 @@ export default function Dashboard() {
                 {recentSessions.slice(0, 5).map((session) => (
                   <div key={session.id} className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
                     <div className="flex flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-foreground">{session.barcode}</span>
-                        {session.status === 'open' ? (
-                          <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-secondary text-secondary-foreground">
-                            Open
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold border-transparent bg-emerald-100 text-emerald-800">
-                            Closed
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-sm text-muted-foreground flex items-center gap-2">
-                        <span>{format(new Date(session.scannedAt), 'MMM d, h:mm a')}</span>
-                        {session.location && (
-                          <>
-                            <span>&bull;</span>
-                            <span>{session.location}</span>
-                          </>
-                        )}
+                      <span className="font-semibold text-foreground">{session.barcode}</span>
+                      <div className="text-sm text-muted-foreground">
+                        {format(new Date(session.scannedAt), 'MMM d, h:mm a')}
+                        {session.operatorName && <span> &bull; {session.operatorName}</span>}
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
@@ -226,7 +257,14 @@ export default function Dashboard() {
   );
 }
 
-function StatCard({ title, value, subtitle, icon: Icon, loading, valueClassName = "" }: any) {
+function StatCard({ title, value, subtitle, icon: Icon, loading, valueClassName = "" }: {
+  title: string;
+  value: number | string | undefined;
+  subtitle: string;
+  icon: React.ElementType;
+  loading: boolean;
+  valueClassName?: string;
+}) {
   return (
     <Card className="shadow-sm">
       <CardContent className="p-6">
@@ -237,7 +275,7 @@ function StatCard({ title, value, subtitle, icon: Icon, loading, valueClassName 
               <Skeleton className="h-8 w-16" />
             ) : (
               <p className={`text-3xl font-bold tracking-tight ${valueClassName}`}>
-                {value !== undefined ? value : '-'}
+                {value !== undefined ? value : '—'}
               </p>
             )}
             <p className="text-xs text-muted-foreground">{subtitle}</p>
