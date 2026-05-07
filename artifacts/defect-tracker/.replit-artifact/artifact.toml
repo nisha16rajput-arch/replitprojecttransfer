@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Defect Tracker"
+title = "Gate Audit"
 version = "1.0.0"
 id = "artifacts/defect-tracker"
 router = "path"
