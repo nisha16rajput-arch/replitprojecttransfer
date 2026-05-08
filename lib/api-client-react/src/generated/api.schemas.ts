@@ -87,6 +87,7 @@ export interface CreateDefectEntryBody {
   defectType: string;
   category: string;
   description?: string;
+  location?: string;
   quantity?: number;
   severity?: number;
   severityCategory?: string;
@@ -96,6 +97,7 @@ export interface UpdateDefectEntryBody {
   defectType?: string;
   category?: string;
   description?: string;
+  location?: string;
   quantity?: number;
   severity?: number;
   severityCategory?: string;

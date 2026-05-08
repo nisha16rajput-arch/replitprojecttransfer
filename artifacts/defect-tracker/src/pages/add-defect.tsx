@@ -33,7 +33,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, AlertTriangle, Paintbrush, Wrench, Image, X, Upload } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Paintbrush, Wrench, Image, X, Upload, MapPin } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -49,10 +49,13 @@ const CATEGORIES = [
   "Abnormal Noise",
 ] as const;
 
+const LOCATIONS = ["LH", "RH", "Bottom", "Top", "Rear", "Front"] as const;
+
 const schema = z.object({
-  defectType: z.enum(["Assembly", "Paint"]),
   category: z.string().min(1, "Category is required"),
   description: z.string().optional(),
+  location: z.string().optional(),
+  defectType: z.enum(["Assembly", "Paint"]),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -88,32 +91,34 @@ export default function AddDefect() {
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
-      defectType: "Assembly",
       category: "",
       description: "",
+      location: "",
+      defectType: "Assembly",
     },
   });
 
   useEffect(() => {
     if (existingDefect) {
       form.reset({
-        defectType: (existingDefect.defectType as "Assembly" | "Paint") ?? "Assembly",
         category: existingDefect.category,
         description: existingDefect.description ?? "",
+        location: (existingDefect as any).location ?? "",
+        defectType: (existingDefect.defectType as "Assembly" | "Paint") ?? "Assembly",
       });
     }
   }, [existingDefect, form]);
 
-  const watchedDefectType = form.watch("defectType");
   const watchedCategory = form.watch("category");
+  const watchedDefectType = form.watch("defectType");
 
   useEffect(() => {
     if (!watchedCategory) { setSuggestions([]); return; }
     if (suggestionsAbortRef.current) suggestionsAbortRef.current.abort();
     const ctrl = new AbortController();
     suggestionsAbortRef.current = ctrl;
-    const params = new URLSearchParams({ category: watchedCategory, defectType: watchedDefectType });
-    fetch(`/api/defect-library?${params}`, { credentials: "include", signal: ctrl.signal })
+    const p = new URLSearchParams({ category: watchedCategory, defectType: watchedDefectType });
+    fetch(`/api/defect-library?${p}`, { credentials: "include", signal: ctrl.signal })
       .then((r) => r.json())
       .then((data: { description: string }[]) => setSuggestions(data.map((d) => d.description)))
       .catch(() => {});
@@ -144,36 +149,20 @@ export default function AddDefect() {
 
     const urlResult = await new Promise<{ uploadURL: string; objectPath: string }>((resolve, reject) => {
       requestUrl.mutate(
-        {
-          data: {
-            name: selectedFile.name,
-            size: selectedFile.size,
-            contentType: selectedFile.type || "image/jpeg",
-          },
-        },
-        {
-          onSuccess: (data) => resolve(data),
-          onError: reject,
-        }
+        { data: { name: selectedFile.name, size: selectedFile.size, contentType: selectedFile.type || "image/jpeg" } },
+        { onSuccess: (data) => resolve(data), onError: reject }
       );
     });
 
     setUploadProgress(40);
-
     const uploadResp = await fetch(urlResult.uploadURL, {
       method: "PUT",
       body: selectedFile,
       headers: { "Content-Type": selectedFile.type || "image/jpeg" },
     });
-
     if (!uploadResp.ok) throw new Error("Upload failed");
     setUploadProgress(80);
-
-    addPhoto.mutate({
-      id,
-      data: { objectPath: urlResult.objectPath },
-    });
-
+    addPhoto.mutate({ id, data: { objectPath: urlResult.objectPath } });
     setUploadProgress(100);
   };
 
@@ -184,19 +173,13 @@ export default function AddDefect() {
         queryClient.invalidateQueries({ queryKey: getListSessionDefectsQueryKey(id) });
         toast({ title: "Defect entry added" });
         if (selectedFile) {
-          try {
-            await uploadPhoto();
-          } catch {
-            toast({ title: "Defect saved, but photo upload failed", variant: "destructive" });
-            navigate(`/sessions/${id}`);
-          }
+          try { await uploadPhoto(); }
+          catch { toast({ title: "Defect saved, but photo upload failed", variant: "destructive" }); navigate(`/sessions/${id}`); }
         } else {
           navigate(`/sessions/${id}`);
         }
       },
-      onError: () => {
-        toast({ title: "Failed to add defect", variant: "destructive" });
-      },
+      onError: () => toast({ title: "Failed to add defect", variant: "destructive" }),
     },
   });
 
@@ -207,19 +190,13 @@ export default function AddDefect() {
         queryClient.invalidateQueries({ queryKey: getListSessionDefectsQueryKey(id) });
         toast({ title: "Defect entry updated" });
         if (selectedFile) {
-          try {
-            await uploadPhoto();
-          } catch {
-            toast({ title: "Defect saved, but photo upload failed", variant: "destructive" });
-            navigate(`/sessions/${id}`);
-          }
+          try { await uploadPhoto(); }
+          catch { toast({ title: "Defect saved, but photo upload failed", variant: "destructive" }); navigate(`/sessions/${id}`); }
         } else {
           navigate(`/sessions/${id}`);
         }
       },
-      onError: () => {
-        toast({ title: "Failed to update defect", variant: "destructive" });
-      },
+      onError: () => toast({ title: "Failed to update defect", variant: "destructive" }),
     },
   });
 
@@ -228,6 +205,7 @@ export default function AddDefect() {
       defectType: data.defectType,
       category: data.category,
       ...(data.description ? { description: data.description } : {}),
+      ...(data.location ? { location: data.location } : {}),
     };
     if (isEdit && defectId) {
       updateDefect.mutate({ id, defectId, data: body });
@@ -237,11 +215,6 @@ export default function AddDefect() {
   };
 
   const isPending = createDefect.isPending || updateDefect.isPending || uploading;
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) setSelectedFile(file);
-  };
 
   return (
     <Layout>
@@ -255,74 +228,31 @@ export default function AddDefect() {
               {isEdit ? "Edit Defect" : "Enter Defect"}
             </h1>
             {session && (
-              <p className="text-muted-foreground text-sm font-mono mt-0.5">
-                {session.barcode}
-              </p>
+              <p className="text-muted-foreground text-sm font-mono mt-0.5">{session.barcode}</p>
             )}
           </div>
         </div>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
-            {/* Defect Type */}
-            <FormField
-              control={form.control}
-              name="defectType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-base font-semibold">Defect Type</FormLabel>
-                  <div className="grid grid-cols-2 gap-3 mt-1">
-                    {DEFECT_TYPES.map((type) => {
-                      const Icon = type === "Assembly" ? Wrench : Paintbrush;
-                      const isSelected = field.value === type;
-                      return (
-                        <button
-                          key={type}
-                          type="button"
-                          onClick={() => field.onChange(type)}
-                          className={cn(
-                            "flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-5 transition-all cursor-pointer",
-                            isSelected
-                              ? type === "Assembly"
-                                ? "border-blue-500 bg-blue-50 text-blue-700"
-                                : "border-purple-500 bg-purple-50 text-purple-700"
-                              : "border-muted bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                          )}
-                        >
-                          <Icon className={cn("h-7 w-7", isSelected ? "" : "opacity-50")} />
-                          <span className="font-semibold text-sm">{type}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Defect Details Card */}
-            <Card className={cn(
-              "shadow-sm border-2 transition-colors",
-              watchedDefectType === "Assembly" ? "border-blue-200" : "border-purple-200"
-            )}>
+            <Card className="shadow-sm border-2">
               <CardHeader className="pb-4">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-5 w-5 text-amber-500" />
                   <CardTitle className="text-lg">Defect Details</CardTitle>
                 </div>
-                <CardDescription>
-                  Select the defect category and describe what was found
-                </CardDescription>
+                <CardDescription>Fill in all defect information</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-5">
-                {/* Category */}
+              <CardContent className="space-y-6">
+
+                {/* 1. Category */}
                 <FormField
                   control={form.control}
                   name="category"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Category *</FormLabel>
-                      <div className="grid grid-cols-2 gap-2">
+                      <FormLabel className="text-base font-semibold">Category *</FormLabel>
+                      <div className="grid grid-cols-2 gap-2 mt-1">
                         {CATEGORIES.map((cat) => (
                           <button
                             key={cat}
@@ -344,19 +274,18 @@ export default function AddDefect() {
                   )}
                 />
 
-                {/* Description with autocomplete suggestions */}
+                {/* 2. Description */}
                 <FormField
                   control={form.control}
                   name="description"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Description</FormLabel>
+                      <FormLabel className="text-base font-semibold">Description</FormLabel>
                       <FormControl>
                         <Textarea
                           {...field}
                           placeholder="Describe the defect in detail..."
                           rows={3}
-                          data-testid="input-description"
                         />
                       </FormControl>
                       {suggestions.length > 0 && (
@@ -379,16 +308,83 @@ export default function AddDefect() {
                   )}
                 />
 
-                {/* Photo Upload */}
+                {/* 3. Location */}
+                <FormField
+                  control={form.control}
+                  name="location"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-base font-semibold flex items-center gap-1.5">
+                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                        Location
+                      </FormLabel>
+                      <div className="grid grid-cols-3 gap-2 mt-1">
+                        {LOCATIONS.map((loc) => (
+                          <button
+                            key={loc}
+                            type="button"
+                            onClick={() => field.onChange(field.value === loc ? "" : loc)}
+                            className={cn(
+                              "rounded-lg border px-3 py-2 text-sm font-semibold text-center transition-all",
+                              field.value === loc
+                                ? "border-blue-500 bg-blue-500 text-white"
+                                : "border-muted bg-muted/30 text-muted-foreground hover:border-blue-300 hover:text-foreground"
+                            )}
+                          >
+                            {loc}
+                          </button>
+                        ))}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* 4. Defect Type */}
+                <FormField
+                  control={form.control}
+                  name="defectType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-base font-semibold">Defect Type</FormLabel>
+                      <div className="grid grid-cols-2 gap-3 mt-1">
+                        {DEFECT_TYPES.map((type) => {
+                          const Icon = type === "Assembly" ? Wrench : Paintbrush;
+                          const isSelected = field.value === type;
+                          return (
+                            <button
+                              key={type}
+                              type="button"
+                              onClick={() => field.onChange(type)}
+                              className={cn(
+                                "flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-4 transition-all cursor-pointer",
+                                isSelected
+                                  ? type === "Assembly"
+                                    ? "border-blue-500 bg-blue-50 text-blue-700"
+                                    : "border-purple-500 bg-purple-50 text-purple-700"
+                                  : "border-muted bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                              )}
+                            >
+                              <Icon className={cn("h-6 w-6", isSelected ? "" : "opacity-50")} />
+                              <span className="font-semibold text-sm">{type}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* 5. Photo */}
                 <div className="space-y-2">
-                  <p className="text-sm font-medium leading-none">Photo (optional)</p>
+                  <p className="text-sm font-semibold">Photo (optional)</p>
                   <input
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={handleFileSelect}
-                    data-testid="input-file"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) setSelectedFile(f); }}
                   />
                   {selectedFile ? (
                     <div className="flex items-center gap-3 p-3 bg-muted rounded-md">
@@ -402,9 +398,8 @@ export default function AddDefect() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="w-full h-16 border-dashed flex gap-2"
+                      className="w-full h-14 border-dashed flex gap-2"
                       onClick={() => fileInputRef.current?.click()}
-                      data-testid="button-select-photo"
                     >
                       <Upload className="h-5 w-5 text-muted-foreground" />
                       <span className="text-sm text-muted-foreground">Select photo from gallery</span>
@@ -418,21 +413,12 @@ export default function AddDefect() {
                   )}
                 </div>
 
+                {/* Actions */}
                 <div className="flex gap-3 pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => navigate(`/sessions/${id}`)}
-                  >
+                  <Button type="button" variant="outline" className="flex-1" onClick={() => navigate(`/sessions/${id}`)}>
                     Cancel
                   </Button>
-                  <Button
-                    type="submit"
-                    className="flex-1"
-                    disabled={isPending}
-                    data-testid="button-submit-defect"
-                  >
+                  <Button type="submit" className="flex-1" disabled={isPending}>
                     {isPending
                       ? isEdit ? "Saving..." : "Adding..."
                       : isEdit ? "Save Changes" : "Enter Defect"}

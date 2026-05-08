@@ -38,7 +38,7 @@ export default function Register() {
             DT
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Gate Audit</h1>
-          <p className="text-muted-foreground text-sm">Factory Floor Defect Tracker</p>
+          <p className="text-muted-foreground text-sm">Gate Audit System</p>
         </div>
 
         <Card className="shadow-md">

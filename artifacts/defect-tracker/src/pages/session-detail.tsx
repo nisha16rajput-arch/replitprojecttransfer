@@ -224,6 +224,11 @@ export default function SessionDetail() {
                         >
                           {defect.category}
                         </span>
+                        {(defect as any).location && (
+                          <span className="inline-flex items-center rounded-md bg-blue-50 border border-blue-200 text-blue-700 px-2 py-0.5 text-xs font-semibold">
+                            {(defect as any).location}
+                          </span>
+                        )}
                       </div>
                       {defect.description && (
                         <p className="text-sm text-muted-foreground">{defect.description}</p>

@@ -577,6 +577,8 @@ components:
           type: string
         description:
           type: string
+        location:
+          type: string
         quantity:
           type: integer
         severity:
@@ -595,6 +597,8 @@ components:
         category:
           type: string
         description:
+          type: string
+        location:
           type: string
         quantity:
           type: integer
