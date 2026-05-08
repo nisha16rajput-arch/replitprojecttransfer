@@ -30,13 +30,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -56,21 +49,9 @@ const CATEGORIES = [
   "Abnormal Noise",
 ] as const;
 
-const SEVERITY_CATEGORY_OPTIONS = ["V1+", "V1", "V2"] as const;
-const SEVERITY_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
-
-function getSeverityColor(n: number) {
-  if (n >= 9) return "text-red-600";
-  if (n >= 7) return "text-orange-500";
-  if (n >= 4) return "text-amber-500";
-  return "text-blue-500";
-}
-
 const schema = z.object({
   defectType: z.enum(["Assembly", "Paint"]),
   category: z.string().min(1, "Category is required"),
-  severity: z.coerce.number().int().min(1).max(10),
-  severityCategory: z.enum(["V1+", "V1", "V2"]),
   description: z.string().optional(),
 });
 
@@ -93,6 +74,8 @@ export default function AddDefect() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const suggestionsAbortRef = useRef<AbortController | null>(null);
 
   const { data: session } = useGetSession(id, {
     query: { enabled: !!id, queryKey: getGetSessionQueryKey(id) },
@@ -107,8 +90,6 @@ export default function AddDefect() {
     defaultValues: {
       defectType: "Assembly",
       category: "",
-      severity: 5,
-      severityCategory: "V2",
       description: "",
     },
   });
@@ -118,12 +99,25 @@ export default function AddDefect() {
       form.reset({
         defectType: (existingDefect.defectType as "Assembly" | "Paint") ?? "Assembly",
         category: existingDefect.category,
-        severity: existingDefect.severity,
-        severityCategory: (existingDefect.severityCategory as "V1+" | "V1" | "V2") ?? "V2",
         description: existingDefect.description ?? "",
       });
     }
   }, [existingDefect, form]);
+
+  const watchedDefectType = form.watch("defectType");
+  const watchedCategory = form.watch("category");
+
+  useEffect(() => {
+    if (!watchedCategory) { setSuggestions([]); return; }
+    if (suggestionsAbortRef.current) suggestionsAbortRef.current.abort();
+    const ctrl = new AbortController();
+    suggestionsAbortRef.current = ctrl;
+    const params = new URLSearchParams({ category: watchedCategory, defectType: watchedDefectType });
+    fetch(`/api/defect-library?${params}`, { credentials: "include", signal: ctrl.signal })
+      .then((r) => r.json())
+      .then((data: { description: string }[]) => setSuggestions(data.map((d) => d.description)))
+      .catch(() => {});
+  }, [watchedCategory, watchedDefectType]);
 
   const requestUrl = useRequestUploadUrl();
   const addPhoto = useAddSessionPhoto({
@@ -233,8 +227,6 @@ export default function AddDefect() {
     const body = {
       defectType: data.defectType,
       category: data.category,
-      severity: data.severity,
-      severityCategory: data.severityCategory,
       ...(data.description ? { description: data.description } : {}),
     };
     if (isEdit && defectId) {
@@ -245,8 +237,6 @@ export default function AddDefect() {
   };
 
   const isPending = createDefect.isPending || updateDefect.isPending || uploading;
-  const watchedSeverity = form.watch("severity");
-  const watchedDefectType = form.watch("defectType");
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -274,7 +264,7 @@ export default function AddDefect() {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
-            {/* Step 1: Defect Type */}
+            {/* Defect Type */}
             <FormField
               control={form.control}
               name="defectType"
@@ -310,7 +300,7 @@ export default function AddDefect() {
               )}
             />
 
-            {/* Step 2: Defect details */}
+            {/* Defect Details Card */}
             <Card className={cn(
               "shadow-sm border-2 transition-colors",
               watchedDefectType === "Assembly" ? "border-blue-200" : "border-purple-200"
@@ -354,70 +344,7 @@ export default function AddDefect() {
                   )}
                 />
 
-                {/* Severity + Severity Category */}
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="severity"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          Severity *{" "}
-                          <span className={`font-bold ${getSeverityColor(Number(watchedSeverity))}`}>
-                            {watchedSeverity}/10
-                          </span>
-                        </FormLabel>
-                        <Select
-                          onValueChange={(val) => field.onChange(parseInt(val, 10))}
-                          value={String(field.value)}
-                        >
-                          <FormControl>
-                            <SelectTrigger data-testid="select-severity">
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {SEVERITY_NUMBERS.map((n) => (
-                              <SelectItem key={n} value={String(n)}>
-                                <span className={getSeverityColor(n)}>
-                                  {n} — {n <= 3 ? "Minor" : n <= 6 ? "Moderate" : n <= 8 ? "Major" : "Critical"}
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="severityCategory"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Severity Category *</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger data-testid="select-severity-category">
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {SEVERITY_CATEGORY_OPTIONS.map((opt) => (
-                              <SelectItem key={opt} value={opt}>
-                                {opt}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                {/* Description */}
+                {/* Description with autocomplete suggestions */}
                 <FormField
                   control={form.control}
                   name="description"
@@ -432,6 +359,21 @@ export default function AddDefect() {
                           data-testid="input-description"
                         />
                       </FormControl>
+                      {suggestions.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          <span className="text-xs text-muted-foreground w-full">Suggestions:</span>
+                          {suggestions.slice(0, 8).map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => field.onChange(s)}
+                              className="text-xs px-2 py-1 rounded-full border border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 transition-colors"
+                            >
+                              {s}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}

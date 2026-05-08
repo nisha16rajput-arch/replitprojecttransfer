@@ -8,6 +8,7 @@ import {
   getListSessionDefectsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/context/auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,26 +38,6 @@ import {
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 
-function getSeverityStyle(severity: number): string {
-  if (severity >= 9) return "bg-red-100 text-red-800 border-red-200";
-  if (severity >= 7) return "bg-orange-100 text-orange-800 border-orange-200";
-  if (severity >= 4) return "bg-amber-100 text-amber-800 border-amber-200";
-  return "bg-blue-100 text-blue-800 border-blue-200";
-}
-
-function getSeverityLabel(severity: number): string {
-  if (severity >= 9) return "Critical";
-  if (severity >= 7) return "Major";
-  if (severity >= 4) return "Moderate";
-  return "Minor";
-}
-
-const SEVERITY_CATEGORY_STYLES: Record<string, string> = {
-  "V1+": "bg-red-100 text-red-800 border-red-300",
-  "V1": "bg-orange-100 text-orange-800 border-orange-300",
-  "V2": "bg-slate-100 text-slate-700 border-slate-300",
-};
-
 const DEFECT_TYPE_STYLES: Record<string, string> = {
   Assembly: "bg-blue-100 text-blue-800 border-blue-200",
   Paint: "bg-purple-100 text-purple-800 border-purple-200",
@@ -78,6 +59,7 @@ export default function SessionDetail() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isAdmin } = useAuth();
   const [deleteDefectId, setDeleteDefectId] = useState<number | null>(null);
 
   const { data: session, isLoading } = useGetSession(id, {
@@ -242,16 +224,6 @@ export default function SessionDetail() {
                         >
                           {defect.category}
                         </span>
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${getSeverityStyle(defect.severity)}`}
-                        >
-                          {defect.severity}/10 · {getSeverityLabel(defect.severity)}
-                        </span>
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${SEVERITY_CATEGORY_STYLES[defect.severityCategory] ?? "bg-secondary text-secondary-foreground"}`}
-                        >
-                          {defect.severityCategory}
-                        </span>
                       </div>
                       {defect.description && (
                         <p className="text-sm text-muted-foreground">{defect.description}</p>
@@ -266,15 +238,17 @@ export default function SessionDetail() {
                           <Edit className="h-3.5 w-3.5" />
                         </Button>
                       </Link>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        onClick={() => setDeleteDefectId(defect.id)}
-                        data-testid={`button-delete-defect-${defect.id}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => setDeleteDefectId(defect.id)}
+                          data-testid={`button-delete-defect-${defect.id}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}

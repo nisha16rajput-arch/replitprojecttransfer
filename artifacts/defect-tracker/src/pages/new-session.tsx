@@ -6,6 +6,7 @@ import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { useCreateSession, useListSessions, getListSessionsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/context/auth";
 import {
   Card,
   CardContent,
@@ -28,7 +29,6 @@ import { format } from "date-fns";
 
 const schema = z.object({
   barcode: z.string().min(1, "Barcode is required"),
-  operatorName: z.string().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -37,16 +37,14 @@ export default function NewSession() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [debouncedBarcode, setDebouncedBarcode] = useState("");
   const [isScanning, setIsScanning] = useState(false);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      barcode: "",
-      operatorName: "",
-    },
+    defaultValues: { barcode: "" },
   });
 
   const barcodeValue = form.watch("barcode");
@@ -59,7 +57,7 @@ export default function NewSession() {
   }, [barcodeValue]);
 
   const { data: searchResults, isFetching: isLooking } = useListSessions(
-    { params: { search: debouncedBarcode } },
+    { search: debouncedBarcode },
     {
       query: {
         enabled: debouncedBarcode.length > 0,
@@ -89,7 +87,7 @@ export default function NewSession() {
     createSession.mutate({
       data: {
         barcode: data.barcode,
-        ...(data.operatorName ? { operatorName: data.operatorName } : {}),
+        ...(user?.username ? { operatorName: user.username } : {}),
       },
     });
   };
@@ -230,22 +228,6 @@ export default function NewSession() {
                         <AlertCircle className="h-3 w-3" />
                         Or start a separate session for this barcode:
                       </p>
-                      <FormField
-                        control={form.control}
-                        name="operatorName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <Input
-                                {...field}
-                                placeholder="Your operator name (optional)"
-                                className="text-sm h-9"
-                                data-testid="input-operator"
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
                       <Button
                         type="submit"
                         variant="outline"
@@ -260,38 +242,19 @@ export default function NewSession() {
                 )}
 
                 {(showNotFound || debouncedBarcode.length === 0) && (
-                  <>
-                    <FormField
-                      control={form.control}
-                      name="operatorName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              placeholder="Operator name (optional)"
-                              data-testid="input-operator"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <Button
-                      type="submit"
-                      className="w-full h-12 text-base font-semibold gap-2 shadow-sm"
-                      disabled={createSession.isPending || isLooking}
-                      data-testid="button-create-session"
-                    >
-                      <ScanBarcode className="h-5 w-5" />
-                      {createSession.isPending
-                        ? "Creating..."
-                        : isLooking
-                        ? "Checking barcode..."
-                        : "Enter Defect"}
-                    </Button>
-                  </>
+                  <Button
+                    type="submit"
+                    className="w-full h-12 text-base font-semibold gap-2 shadow-sm"
+                    disabled={createSession.isPending || isLooking}
+                    data-testid="button-create-session"
+                  >
+                    <ScanBarcode className="h-5 w-5" />
+                    {createSession.isPending
+                      ? "Creating..."
+                      : isLooking
+                      ? "Checking barcode..."
+                      : "Enter Defect"}
+                  </Button>
                 )}
               </form>
             </Form>

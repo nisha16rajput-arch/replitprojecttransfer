@@ -586,8 +586,6 @@ components:
       required:
         - defectType
         - category
-        - severity
-        - severityCategory
 
     UpdateDefectEntryBody:
       type: object

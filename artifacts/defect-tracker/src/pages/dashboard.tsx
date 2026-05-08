@@ -1,27 +1,96 @@
+import { useRef, useState } from "react";
 import { Layout } from "@/components/layout";
 import { useGetStats, useGetCategoryStats, useGetDailyStats, useListSessions } from "@workspace/api-client-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+  ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell
 } from "recharts";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Download, FileBox, ScanBarcode, ArrowRight, Activity, Wrench, Paintbrush } from "lucide-react";
+import { AlertCircle, Download, FileBox, ScanBarcode, ArrowRight, Activity, Wrench, Paintbrush, Upload, TrendingUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
+import { useAuth } from "@/context/auth";
+import { useToast } from "@/hooks/use-toast";
 
 const COLORS = ['#0055FF', '#FF5500', '#00B075', '#E6C200', '#8A2BE2', '#64748B', '#F56565'];
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+
+interface HistoricalRphRow {
+  id: number;
+  year: number;
+  month: number;
+  day: number | null;
+  overallRph: number;
+  assemblyRph: number;
+  paintRph: number;
+}
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useGetStats();
   const { data: categoryStats, isLoading: categoryLoading } = useGetCategoryStats();
   const { data: dailyStats, isLoading: dailyLoading } = useGetDailyStats();
   const { data: recentSessions, isLoading: sessionsLoading } = useListSessions();
+  const { isAdmin } = useAuth();
+  const { toast } = useToast();
+
+  const [histYear, setHistYear] = useState<number>(new Date().getFullYear());
+  const [histMonth, setHistMonth] = useState<number>(new Date().getMonth() + 1);
+  const [histDay, setHistDay] = useState<string>("");
+  const [histData, setHistData] = useState<HistoricalRphRow[] | null>(null);
+  const [histLoading, setHistLoading] = useState(false);
+  const uploadRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const fetchHistorical = async () => {
+    setHistLoading(true);
+    try {
+      const params = new URLSearchParams({ year: String(histYear), month: String(histMonth) });
+      if (histDay) params.set("day", histDay);
+      const res = await fetch(`/api/historical-rph?${params}`, { credentials: "include" });
+      const data = await res.json();
+      setHistData(data);
+    } catch {
+      toast({ title: "Failed to load historical data", variant: "destructive" });
+    } finally {
+      setHistLoading(false);
+    }
+  };
+
+  const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/historical-rph/upload", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Upload failed");
+      const data = await res.json();
+      toast({ title: `Excel imported: ${data.rphRows} RPH rows, ${data.libraryRows} defect library entries` });
+    } catch (err: any) {
+      toast({ title: err.message ?? "Upload failed", variant: "destructive" });
+    } finally {
+      setUploading(false);
+      if (uploadRef.current) uploadRef.current.value = "";
+    }
+  };
 
   const handleExport = () => {
     window.open('/api/export', '_blank');
   };
+
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
   return (
     <Layout>
@@ -31,7 +100,21 @@ export default function Dashboard() {
             <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
             <p className="text-muted-foreground mt-1">Overview of factory floor defect tracking</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex gap-3 flex-wrap">
+            {isAdmin && (
+              <>
+                <input ref={uploadRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleExcelUpload} />
+                <Button
+                  variant="outline"
+                  className="gap-2"
+                  onClick={() => uploadRef.current?.click()}
+                  disabled={uploading}
+                >
+                  <Upload className="h-4 w-4" />
+                  {uploading ? "Importing..." : "Import Excel"}
+                </Button>
+              </>
+            )}
             <Button variant="outline" onClick={handleExport} className="gap-2">
               <Download className="h-4 w-4" />
               Export Excel
@@ -89,11 +172,10 @@ export default function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Daily Trend Chart with RPH */}
+          {/* Defect Trend Chart */}
           <Card className="lg:col-span-2 shadow-sm">
             <CardHeader>
-              <CardTitle>Daily Trend</CardTitle>
-              <CardDescription>Defects (bars) and RPH — defects per 100 scans (line) over last 30 days</CardDescription>
+              <CardTitle>Defect Trend</CardTitle>
             </CardHeader>
             <CardContent>
               {dailyLoading ? (
@@ -112,30 +194,17 @@ export default function Dashboard() {
                         tickLine={false}
                       />
                       <YAxis
-                        yAxisId="left"
                         fontSize={12}
                         axisLine={false}
                         tickLine={false}
                         label={{ value: 'Defects', angle: -90, position: 'insideLeft', offset: 20, style: { fontSize: 11, fill: '#94a3b8' } }}
                       />
-                      <YAxis
-                        yAxisId="right"
-                        orientation="right"
-                        fontSize={12}
-                        axisLine={false}
-                        tickLine={false}
-                        label={{ value: 'RPH', angle: 90, position: 'insideRight', offset: 20, style: { fontSize: 11, fill: '#FF5500' } }}
-                      />
                       <Tooltip
                         contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
                         labelFormatter={(val) => format(new Date(val), 'MMM d, yyyy')}
-                        formatter={(value: number, name: string) => {
-                          if (name === 'rph') return [`${value.toFixed(1)}`, 'RPH'];
-                          return [value, name === 'defects' ? 'Defects' : name];
-                        }}
+                        formatter={(value: number, name: string) => [value, name === 'defects' ? 'Defects' : name]}
                       />
-                      <Bar yAxisId="left" dataKey="defects" fill="var(--color-primary)" radius={[4, 4, 0, 0]} maxBarSize={40} name="defects" />
-                      <Line yAxisId="right" type="monotone" dataKey="rph" stroke="#FF5500" strokeWidth={2.5} dot={{ r: 4, fill: '#FF5500' }} activeDot={{ r: 6 }} name="rph" />
+                      <Bar dataKey="defects" fill="var(--color-primary)" radius={[4, 4, 0, 0]} maxBarSize={40} name="defects" />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </div>
@@ -147,7 +216,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {/* Category breakdown with RPH */}
+          {/* Category breakdown */}
           <Card className="shadow-sm">
             <CardHeader>
               <CardTitle>Defect Categories</CardTitle>
@@ -204,6 +273,86 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Historical RPH */}
+        <Card className="shadow-sm">
+          <CardHeader>
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <CardTitle>Historical RPH</CardTitle>
+                <CardDescription>View overall, assembly, and paint RPH by month or date</CardDescription>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <select
+                  value={histYear}
+                  onChange={(e) => setHistYear(Number(e.target.value))}
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {years.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+                <select
+                  value={histMonth}
+                  onChange={(e) => setHistMonth(Number(e.target.value))}
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {MONTHS.map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
+                </select>
+                <input
+                  type="number"
+                  min={1} max={31}
+                  value={histDay}
+                  onChange={(e) => setHistDay(e.target.value)}
+                  placeholder="Day (opt.)"
+                  className="h-9 w-28 rounded-md border border-input bg-background px-3 text-sm"
+                />
+                <Button onClick={fetchHistorical} disabled={histLoading} size="sm" className="gap-1">
+                  <TrendingUp className="h-4 w-4" />
+                  {histLoading ? "Loading..." : "View"}
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {histData === null ? (
+              <div className="py-8 text-center text-muted-foreground border-2 border-dashed rounded-md text-sm">
+                Select a year and month then click View to see historical RPH data
+              </div>
+            ) : histData.length === 0 ? (
+              <div className="py-8 text-center text-muted-foreground border-2 border-dashed rounded-md text-sm">
+                No historical data for {MONTHS[histMonth - 1]} {histYear}{histDay ? ` day ${histDay}` : ""}.
+                {isAdmin && " Upload an Excel file using the Import button above."}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {histData.map((row) => (
+                  <div key={row.id} className="border rounded-lg p-4 space-y-3">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {MONTHS[row.month - 1]} {row.year}{row.day ? ` — Day ${row.day}` : " (Monthly)"}
+                    </p>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">Overall RPH</span>
+                        <span className="font-bold text-lg">{Number(row.overallRph).toFixed(1)}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground flex items-center gap-1">
+                          <Wrench className="h-3.5 w-3.5 text-blue-500" /> Assembly
+                        </span>
+                        <span className="font-semibold text-blue-600">{Number(row.assemblyRph).toFixed(1)}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground flex items-center gap-1">
+                          <Paintbrush className="h-3.5 w-3.5 text-purple-500" /> Paint
+                        </span>
+                        <span className="font-semibold text-purple-600">{Number(row.paintRph).toFixed(1)}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Recent Tractors */}
         <Card className="shadow-sm">

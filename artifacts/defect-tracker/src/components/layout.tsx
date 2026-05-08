@@ -3,12 +3,14 @@ import {
   BarChart3, 
   ClipboardList, 
   PlusCircle, 
-  Settings, 
-  Menu
+  LogOut,
+  Menu,
+  User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
+import { useAuth } from "@/context/auth";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -17,6 +19,7 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, logout, isAdmin } = useAuth();
 
   const navItems = [
     { name: "Dashboard", href: "/", icon: BarChart3 },
@@ -49,6 +52,29 @@ export function Layout({ children }: LayoutProps) {
     </>
   );
 
+  const UserInfo = () => (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-sidebar-accent/50">
+        <User className="h-4 w-4 text-muted-foreground shrink-0" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium truncate">{user?.username}</p>
+          {isAdmin && (
+            <p className="text-xs text-amber-500 font-semibold">Admin</p>
+          )}
+        </div>
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="w-full justify-start text-sidebar-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent gap-2"
+        onClick={() => { setMobileMenuOpen(false); logout(); }}
+      >
+        <LogOut className="h-4 w-4" />
+        Sign Out
+      </Button>
+    </div>
+  );
+
   return (
     <div className="min-h-[100dvh] flex flex-col md:flex-row bg-background w-full">
       {/* Mobile Header */}
@@ -65,14 +91,19 @@ export function Layout({ children }: LayoutProps) {
               <Menu className="h-6 w-6" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-64 bg-sidebar text-sidebar-foreground border-sidebar-border p-4">
+          <SheetContent side="left" className="w-64 bg-sidebar text-sidebar-foreground border-sidebar-border p-4 flex flex-col">
             <div className="flex items-center gap-2 mb-6 px-2">
               <div className="h-8 w-8 bg-primary rounded flex items-center justify-center text-primary-foreground font-bold">
                 DT
               </div>
               <span className="font-bold text-lg">Defect Tracker</span>
             </div>
-            <NavLinks />
+            <div className="flex-1">
+              <NavLinks />
+            </div>
+            <div className="border-t border-sidebar-border pt-4 mt-4">
+              <UserInfo />
+            </div>
           </SheetContent>
         </Sheet>
       </header>
@@ -92,10 +123,7 @@ export function Layout({ children }: LayoutProps) {
           </nav>
           
           <div className="mt-auto border-t border-sidebar-border pt-4">
-            <Button variant="ghost" className="w-full justify-start text-sidebar-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent">
-              <Settings className="mr-2 h-4 w-4" />
-              Settings
-            </Button>
+            <UserInfo />
           </div>
         </div>
       </aside>

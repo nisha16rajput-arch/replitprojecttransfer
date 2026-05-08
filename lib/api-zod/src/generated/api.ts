@@ -156,8 +156,8 @@ export const CreateDefectEntryBody = zod.object({
   category: zod.string(),
   description: zod.string().optional(),
   quantity: zod.number().optional(),
-  severity: zod.number(),
-  severityCategory: zod.string(),
+  severity: zod.number().optional(),
+  severityCategory: zod.string().optional(),
 });
 
 /**

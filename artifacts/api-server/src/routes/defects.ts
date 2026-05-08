@@ -9,6 +9,7 @@ import {
   UpdateDefectEntryBody,
   DeleteDefectEntryParams,
 } from "@workspace/api-zod";
+import { requireAdmin } from "../middleware/requireAuth";
 
 const router: IRouter = Router();
 
@@ -96,7 +97,7 @@ router.patch("/sessions/:id/defects/:defectId", async (req, res): Promise<void> 
   res.json(defect);
 });
 
-router.delete("/sessions/:id/defects/:defectId", async (req, res): Promise<void> => {
+router.delete("/sessions/:id/defects/:defectId", requireAdmin, async (req, res): Promise<void> => {
   const params = DeleteDefectEntryParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
