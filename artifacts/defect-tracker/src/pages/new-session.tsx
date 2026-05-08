@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ScanBarcode, ArrowLeft, Keyboard, Users, PlusCircle, AlertCircle, ArrowRight } from "lucide-react";
+import { ScanBarcode, ArrowLeft, Keyboard, Users, PlusCircle, AlertCircle, ArrowRight, Camera } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
@@ -38,6 +38,8 @@ export default function NewSession() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [debouncedBarcode, setDebouncedBarcode] = useState("");
+  const [isScanning, setIsScanning] = useState(false);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -49,7 +51,6 @@ export default function NewSession() {
 
   const barcodeValue = form.watch("barcode");
 
-  // Debounce barcode input by 350ms
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedBarcode(barcodeValue.trim());
@@ -57,7 +58,6 @@ export default function NewSession() {
     return () => clearTimeout(timer);
   }, [barcodeValue]);
 
-  // Look up existing sessions with this barcode
   const { data: searchResults, isFetching: isLooking } = useListSessions(
     { params: { search: debouncedBarcode } },
     {
@@ -68,7 +68,6 @@ export default function NewSession() {
     }
   );
 
-  // Find exact barcode match (case-insensitive)
   const existingSession = searchResults?.find(
     (s) => s.barcode.toLowerCase() === debouncedBarcode.toLowerCase()
   );
@@ -95,6 +94,32 @@ export default function NewSession() {
     });
   };
 
+  const handleCameraCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsScanning(true);
+    try {
+      if ("BarcodeDetector" in window) {
+        const detector = new (window as any).BarcodeDetector();
+        const bitmap = await createImageBitmap(file);
+        const barcodes = await detector.detect(bitmap);
+        if (barcodes.length > 0) {
+          form.setValue("barcode", barcodes[0].rawValue, { shouldValidate: true });
+          toast({ title: "Barcode detected", description: barcodes[0].rawValue });
+        } else {
+          toast({ title: "No barcode detected", description: "Try again with a clearer image", variant: "destructive" });
+        }
+      } else {
+        toast({ title: "Barcode scanning not supported", description: "Please type the barcode manually", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Scan failed", description: "Please type the barcode manually", variant: "destructive" });
+    } finally {
+      setIsScanning(false);
+      if (cameraInputRef.current) cameraInputRef.current.value = "";
+    }
+  };
+
   const showLookup = debouncedBarcode.length > 0 && !isLooking;
   const showFound = showLookup && !!existingSession;
   const showNotFound = showLookup && !existingSession && debouncedBarcode === barcodeValue.trim();
@@ -109,12 +134,11 @@ export default function NewSession() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">New Defect Scan</h1>
             <p className="text-muted-foreground text-sm mt-0.5">
-              Scan or enter a barcode to start logging defects
+              Scan or enter a tractor barcode to start logging defects
             </p>
           </div>
         </div>
 
-        {/* Barcode input card */}
         <Card className="border-2 border-primary/20 shadow-md bg-gradient-to-br from-primary/5 to-background">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-3">
@@ -125,7 +149,7 @@ export default function NewSession() {
                 <CardTitle className="text-lg">Barcode / Card ID</CardTitle>
                 <CardDescription className="flex items-center gap-1 mt-0.5">
                   <Keyboard className="h-3.5 w-3.5" />
-                  Scan with a barcode scanner or type manually
+                  Scan with camera or type manually
                 </CardDescription>
               </div>
             </div>
@@ -139,21 +163,41 @@ export default function NewSession() {
                   render={({ field }) => (
                     <FormItem>
                       <FormControl>
-                        <Input
-                          {...field}
-                          placeholder="e.g. BC-2024-001"
-                          className="text-2xl font-mono font-bold h-14 tracking-widest text-center border-2 focus-visible:ring-primary"
-                          autoFocus
-                          autoComplete="off"
-                          data-testid="input-barcode"
-                        />
+                        <div className="flex gap-2">
+                          <Input
+                            {...field}
+                            placeholder="e.g. MBN-49M-"
+                            className="text-2xl font-mono font-bold h-14 tracking-widest text-center border-2 focus-visible:ring-primary flex-1"
+                            autoFocus
+                            autoComplete="off"
+                            data-testid="input-barcode"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-14 w-14 shrink-0 border-2"
+                            onClick={() => cameraInputRef.current?.click()}
+                            disabled={isScanning}
+                            title="Scan barcode with camera"
+                          >
+                            <Camera className={`h-6 w-6 ${isScanning ? "animate-pulse text-primary" : ""}`} />
+                          </Button>
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
 
-                {/* Existing session found — join prompt */}
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={handleCameraCapture}
+                />
+
                 {showFound && existingSession && (
                   <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-4 flex flex-col gap-3">
                     <div className="flex items-start gap-3">
@@ -168,8 +212,6 @@ export default function NewSession() {
                         </p>
                         <div className="flex gap-3 mt-1 text-xs text-amber-700 font-medium">
                           <span>{existingSession.defectCount} defect{existingSession.defectCount !== 1 ? "s" : ""}</span>
-                          <span>·</span>
-                          <span>{existingSession.photoCount} photo{existingSession.photoCount !== 1 ? "s" : ""}</span>
                         </div>
                       </div>
                     </div>
@@ -211,13 +253,12 @@ export default function NewSession() {
                         disabled={createSession.isPending}
                       >
                         <PlusCircle className="h-4 w-4" />
-                        {createSession.isPending ? "Creating..." : "Create New Session"}
+                        {createSession.isPending ? "Creating..." : "Enter Defect"}
                       </Button>
                     </div>
                   </div>
                 )}
 
-                {/* No existing session — normal create form */}
                 {(showNotFound || debouncedBarcode.length === 0) && (
                   <>
                     <FormField
@@ -248,7 +289,7 @@ export default function NewSession() {
                         ? "Creating..."
                         : isLooking
                         ? "Checking barcode..."
-                        : "Create Session & Log Defects"}
+                        : "Enter Defect"}
                     </Button>
                   </>
                 )}
@@ -257,11 +298,10 @@ export default function NewSession() {
           </CardContent>
         </Card>
 
-        {/* Info card about multi-user feature */}
         <div className="flex items-start gap-2 text-sm text-muted-foreground px-1">
           <Users className="h-4 w-4 mt-0.5 shrink-0" />
           <p>
-            Multiple operators can scan the same barcode to add defects to the same session together.
+            Multiple operators can scan the same barcode to add defects to the same tractor together.
           </p>
         </div>
       </div>

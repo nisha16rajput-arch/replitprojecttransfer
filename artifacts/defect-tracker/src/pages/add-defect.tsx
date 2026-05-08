@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -10,6 +10,9 @@ import {
   useGetSession,
   getGetSessionQueryKey,
   getListSessionDefectsQueryKey,
+  useRequestUploadUrl,
+  useAddSessionPhoto,
+  getListSessionPhotosQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -36,7 +39,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, AlertTriangle, Paintbrush, Wrench } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { ArrowLeft, AlertTriangle, Paintbrush, Wrench, Image, X, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -84,6 +88,11 @@ export default function AddDefect() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const { data: session } = useGetSession(id, {
     query: { enabled: !!id, queryKey: getGetSessionQueryKey(id) },
@@ -116,13 +125,80 @@ export default function AddDefect() {
     }
   }, [existingDefect, form]);
 
-  const createDefect = useCreateDefectEntry({
+  const requestUrl = useRequestUploadUrl();
+  const addPhoto = useAddSessionPhoto({
     mutation: {
       onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListSessionPhotosQueryKey(id) });
+        queryClient.invalidateQueries({ queryKey: getGetSessionQueryKey(id) });
+        setUploading(false);
+        setUploadProgress(0);
+        navigate(`/sessions/${id}`);
+      },
+      onError: () => {
+        toast({ title: "Defect saved, but photo upload failed", variant: "destructive" });
+        setUploading(false);
+        navigate(`/sessions/${id}`);
+      },
+    },
+  });
+
+  const uploadPhoto = async () => {
+    if (!selectedFile) return;
+    setUploading(true);
+    setUploadProgress(10);
+
+    const urlResult = await new Promise<{ uploadURL: string; objectPath: string }>((resolve, reject) => {
+      requestUrl.mutate(
+        {
+          data: {
+            name: selectedFile.name,
+            size: selectedFile.size,
+            contentType: selectedFile.type || "image/jpeg",
+          },
+        },
+        {
+          onSuccess: (data) => resolve(data),
+          onError: reject,
+        }
+      );
+    });
+
+    setUploadProgress(40);
+
+    const uploadResp = await fetch(urlResult.uploadURL, {
+      method: "PUT",
+      body: selectedFile,
+      headers: { "Content-Type": selectedFile.type || "image/jpeg" },
+    });
+
+    if (!uploadResp.ok) throw new Error("Upload failed");
+    setUploadProgress(80);
+
+    addPhoto.mutate({
+      id,
+      data: { objectPath: urlResult.objectPath },
+    });
+
+    setUploadProgress(100);
+  };
+
+  const createDefect = useCreateDefectEntry({
+    mutation: {
+      onSuccess: async () => {
         queryClient.invalidateQueries({ queryKey: getGetSessionQueryKey(id) });
         queryClient.invalidateQueries({ queryKey: getListSessionDefectsQueryKey(id) });
         toast({ title: "Defect entry added" });
-        navigate(`/sessions/${id}`);
+        if (selectedFile) {
+          try {
+            await uploadPhoto();
+          } catch {
+            toast({ title: "Defect saved, but photo upload failed", variant: "destructive" });
+            navigate(`/sessions/${id}`);
+          }
+        } else {
+          navigate(`/sessions/${id}`);
+        }
       },
       onError: () => {
         toast({ title: "Failed to add defect", variant: "destructive" });
@@ -132,11 +208,20 @@ export default function AddDefect() {
 
   const updateDefect = useUpdateDefectEntry({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         queryClient.invalidateQueries({ queryKey: getGetSessionQueryKey(id) });
         queryClient.invalidateQueries({ queryKey: getListSessionDefectsQueryKey(id) });
         toast({ title: "Defect entry updated" });
-        navigate(`/sessions/${id}`);
+        if (selectedFile) {
+          try {
+            await uploadPhoto();
+          } catch {
+            toast({ title: "Defect saved, but photo upload failed", variant: "destructive" });
+            navigate(`/sessions/${id}`);
+          }
+        } else {
+          navigate(`/sessions/${id}`);
+        }
       },
       onError: () => {
         toast({ title: "Failed to update defect", variant: "destructive" });
@@ -159,9 +244,14 @@ export default function AddDefect() {
     }
   };
 
-  const isPending = createDefect.isPending || updateDefect.isPending;
+  const isPending = createDefect.isPending || updateDefect.isPending || uploading;
   const watchedSeverity = form.watch("severity");
   const watchedDefectType = form.watch("defectType");
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) setSelectedFile(file);
+  };
 
   return (
     <Layout>
@@ -172,7 +262,7 @@ export default function AddDefect() {
           </Button>
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
-              {isEdit ? "Edit Defect" : "Add Defect"}
+              {isEdit ? "Edit Defect" : "Enter Defect"}
             </h1>
             {session && (
               <p className="text-muted-foreground text-sm font-mono mt-0.5">
@@ -347,6 +437,45 @@ export default function AddDefect() {
                   )}
                 />
 
+                {/* Photo Upload */}
+                <div className="space-y-2">
+                  <p className="text-sm font-medium leading-none">Photo (optional)</p>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleFileSelect}
+                    data-testid="input-file"
+                  />
+                  {selectedFile ? (
+                    <div className="flex items-center gap-3 p-3 bg-muted rounded-md">
+                      <Image className="h-5 w-5 text-muted-foreground shrink-0" />
+                      <span className="text-sm flex-1 truncate">{selectedFile.name}</span>
+                      <button type="button" onClick={() => setSelectedFile(null)}>
+                        <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                      </button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full h-16 border-dashed flex gap-2"
+                      onClick={() => fileInputRef.current?.click()}
+                      data-testid="button-select-photo"
+                    >
+                      <Upload className="h-5 w-5 text-muted-foreground" />
+                      <span className="text-sm text-muted-foreground">Select photo from gallery</span>
+                    </Button>
+                  )}
+                  {uploading && (
+                    <div className="space-y-1">
+                      <Progress value={uploadProgress} className="h-2" />
+                      <p className="text-xs text-muted-foreground text-center">Uploading photo...</p>
+                    </div>
+                  )}
+                </div>
+
                 <div className="flex gap-3 pt-2">
                   <Button
                     type="button"
@@ -364,7 +493,7 @@ export default function AddDefect() {
                   >
                     {isPending
                       ? isEdit ? "Saving..." : "Adding..."
-                      : isEdit ? "Save Changes" : "Add Defect"}
+                      : isEdit ? "Save Changes" : "Enter Defect"}
                   </Button>
                 </div>
               </CardContent>

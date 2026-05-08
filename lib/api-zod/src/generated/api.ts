@@ -249,6 +249,8 @@ export const GetStatsResponse = zod.object({
   avgDefectsPerSession: zod.number(),
   rph: zod.number(),
   todayRph: zod.number(),
+  assemblyRph: zod.number(),
+  paintRph: zod.number(),
 });
 
 /**

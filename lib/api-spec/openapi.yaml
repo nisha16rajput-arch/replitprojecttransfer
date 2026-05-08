@@ -659,6 +659,10 @@ components:
           type: number
         todayRph:
           type: number
+        assemblyRph:
+          type: number
+        paintRph:
+          type: number
       required:
         - totalSessions
         - todaySessions
@@ -668,6 +672,8 @@ components:
         - avgDefectsPerSession
         - rph
         - todayRph
+        - assemblyRph
+        - paintRph
 
     CategoryStat:
       type: object

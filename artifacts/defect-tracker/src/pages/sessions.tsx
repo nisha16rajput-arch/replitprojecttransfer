@@ -22,12 +22,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  ScanBarcode,
+  PlusCircle,
   Search,
   Trash2,
   Eye,
   FileBox,
-  Camera,
   AlertCircle,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -52,11 +51,11 @@ export default function Sessions() {
     mutation: {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListSessionsQueryKey() });
-        toast({ title: "Session deleted" });
+        toast({ title: "Tractor record deleted" });
         setDeleteId(null);
       },
       onError: () => {
-        toast({ title: "Failed to delete session", variant: "destructive" });
+        toast({ title: "Failed to delete record", variant: "destructive" });
         setDeleteId(null);
       },
     },
@@ -74,15 +73,15 @@ export default function Sessions() {
       <div className="p-6 max-w-7xl mx-auto w-full flex flex-col gap-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Scan Sessions</h1>
+            <h1 className="text-3xl font-bold tracking-tight">Tractors</h1>
             <p className="text-muted-foreground mt-1">
-              All barcode defect scan sessions
+              All tractor barcode defect scan records
             </p>
           </div>
           <Link href="/sessions/new">
             <Button className="gap-2 shadow-sm" data-testid="button-new-scan">
-              <ScanBarcode className="h-4 w-4" />
-              New Scan
+              <PlusCircle className="h-4 w-4" />
+              New Defect
             </Button>
           </Link>
         </div>
@@ -122,7 +121,7 @@ export default function Sessions() {
         <Card className="shadow-sm">
           <CardHeader className="pb-2">
             <CardTitle className="text-base text-muted-foreground">
-              {isLoading ? "Loading..." : `${sessions?.length ?? 0} session${sessions?.length !== 1 ? "s" : ""}`}
+              {isLoading ? "Loading..." : `${sessions?.length ?? 0} tractor${sessions?.length !== 1 ? "s" : ""}`}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -164,10 +163,6 @@ export default function Sessions() {
                           <AlertCircle className="h-3.5 w-3.5" />
                           {session.defectCount}
                         </span>
-                        <span className="flex items-center gap-1">
-                          <Camera className="h-3.5 w-3.5" />
-                          {session.photoCount}
-                        </span>
                       </div>
                       <Link href={`/sessions/${session.id}`}>
                         <Button variant="outline" size="sm" className="gap-1" data-testid={`button-view-${session.id}`}>
@@ -191,11 +186,11 @@ export default function Sessions() {
             ) : (
               <div className="py-16 flex flex-col items-center gap-3 text-center">
                 <FileBox className="h-12 w-12 text-muted-foreground/50" />
-                <h3 className="font-medium text-lg">No sessions found</h3>
+                <h3 className="font-medium text-lg">No tractors found</h3>
                 <p className="text-muted-foreground text-sm max-w-xs">
                   {search || date
                     ? "Try adjusting your filters."
-                    : "Start by scanning your first defect card."}
+                    : "Start by scanning your first tractor barcode."}
                 </p>
                 {!search && !date && (
                   <Link href="/sessions/new">
@@ -211,9 +206,9 @@ export default function Sessions() {
       <AlertDialog open={deleteId !== null} onOpenChange={(open) => !open && setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete session?</AlertDialogTitle>
+            <AlertDialogTitle>Delete tractor record?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete this session and all its defects and photos.
+              This will permanently delete this tractor record and all its defects and photos.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

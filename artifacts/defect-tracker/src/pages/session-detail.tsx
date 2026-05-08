@@ -6,8 +6,6 @@ import {
   getGetSessionQueryKey,
   useDeleteDefectEntry,
   getListSessionDefectsQueryKey,
-  useDeletePhoto,
-  getListSessionPhotosQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,7 +24,6 @@ import {
 import {
   ArrowLeft,
   PlusCircle,
-  Camera,
   Download,
   Trash2,
   Edit,
@@ -82,7 +79,6 @@ export default function SessionDetail() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [deleteDefectId, setDeleteDefectId] = useState<number | null>(null);
-  const [deletePhotoId, setDeletePhotoId] = useState<number | null>(null);
 
   const { data: session, isLoading } = useGetSession(id, {
     query: { enabled: !!id, queryKey: getGetSessionQueryKey(id) },
@@ -99,21 +95,6 @@ export default function SessionDetail() {
       onError: () => {
         toast({ title: "Failed to delete defect", variant: "destructive" });
         setDeleteDefectId(null);
-      },
-    },
-  });
-
-  const deletePhoto = useDeletePhoto({
-    mutation: {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getGetSessionQueryKey(id) });
-        queryClient.invalidateQueries({ queryKey: getListSessionPhotosQueryKey(id) });
-        toast({ title: "Photo removed" });
-        setDeletePhotoId(null);
-      },
-      onError: () => {
-        toast({ title: "Failed to delete photo", variant: "destructive" });
-        setDeletePhotoId(null);
       },
     },
   });
@@ -141,7 +122,7 @@ export default function SessionDetail() {
           <AlertTriangle className="h-12 w-12 text-muted-foreground" />
           <h2 className="text-xl font-semibold">Session not found</h2>
           <Link href="/sessions">
-            <Button variant="outline">Back to Sessions</Button>
+            <Button variant="outline">Back to Tractors</Button>
           </Link>
         </div>
       </Layout>
@@ -163,7 +144,7 @@ export default function SessionDetail() {
                 <h1 className="text-2xl font-bold font-mono tracking-wider">{session.barcode}</h1>
               </div>
               <p className="text-muted-foreground text-sm mt-0.5">
-                {session.defects?.length ?? 0} defects · {session.photos?.length ?? 0} photos
+                {session.defects?.length ?? 0} defects
               </p>
             </div>
           </div>
@@ -172,16 +153,10 @@ export default function SessionDetail() {
               <Download className="h-4 w-4" />
               Export
             </Button>
-            <Link href={`/sessions/${id}/photos`}>
-              <Button variant="outline" className="gap-2">
-                <Camera className="h-4 w-4" />
-                Photos
-              </Button>
-            </Link>
             <Link href={`/sessions/${id}/add-defect`}>
               <Button className="gap-2" data-testid="button-add-defect">
                 <PlusCircle className="h-4 w-4" />
-                Add Defect
+                Enter Defect
               </Button>
             </Link>
           </div>
@@ -309,60 +284,12 @@ export default function SessionDetail() {
                 <AlertTriangle className="h-10 w-10 text-muted-foreground/50" />
                 <p className="text-muted-foreground text-sm">No defects logged yet</p>
                 <Link href={`/sessions/${id}/add-defect`}>
-                  <Button size="sm">Add First Defect</Button>
+                  <Button size="sm">Enter First Defect</Button>
                 </Link>
               </div>
             )}
           </CardContent>
         </Card>
-
-        {/* Photos preview */}
-        {session.photos && session.photos.length > 0 && (
-          <Card className="shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-lg">
-                Photos
-                <span className="ml-2 text-sm font-normal text-muted-foreground">({session.photos.length})</span>
-              </CardTitle>
-              <Link href={`/sessions/${id}/photos`}>
-                <Button size="sm" variant="outline" className="gap-1">
-                  <Camera className="h-3.5 w-3.5" />
-                  Manage
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
-                {session.photos.slice(0, 6).map((photo) => (
-                  <div
-                    key={photo.id}
-                    className="aspect-square rounded-md overflow-hidden bg-muted border relative group"
-                    data-testid={`photo-${photo.id}`}
-                  >
-                    <img
-                      src={`/api/storage${photo.objectPath}`}
-                      alt={photo.caption ?? "Defect photo"}
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={() => setDeletePhotoId(photo.id)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-                {session.photos.length > 6 && (
-                  <Link href={`/sessions/${id}/photos`}>
-                    <div className="aspect-square rounded-md bg-muted border flex items-center justify-center text-muted-foreground text-sm font-medium hover:bg-muted/70 cursor-pointer">
-                      +{session.photos.length - 6}
-                    </div>
-                  </Link>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
       </div>
 
       <AlertDialog open={deleteDefectId !== null} onOpenChange={(open) => !open && setDeleteDefectId(null)}>
@@ -378,28 +305,6 @@ export default function SessionDetail() {
               onClick={() => {
                 if (deleteDefectId !== null) {
                   deleteDefect.mutate({ id, defectId: deleteDefectId });
-                }
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={deletePhotoId !== null} onOpenChange={(open) => !open && setDeletePhotoId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete photo?</AlertDialogTitle>
-            <AlertDialogDescription>This will permanently remove this photo.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (deletePhotoId !== null) {
-                  deletePhoto.mutate({ id: deletePhotoId });
                 }
               }}
             >

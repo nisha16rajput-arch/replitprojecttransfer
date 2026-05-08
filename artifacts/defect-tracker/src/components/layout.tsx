@@ -20,8 +20,8 @@ export function Layout({ children }: LayoutProps) {
 
   const navItems = [
     { name: "Dashboard", href: "/", icon: BarChart3 },
-    { name: "Sessions", href: "/sessions", icon: ClipboardList },
-    { name: "New Scan", href: "/sessions/new", icon: PlusCircle },
+    { name: "Tractors", href: "/sessions", icon: ClipboardList },
+    { name: "New Defect", href: "/sessions/new", icon: PlusCircle },
   ];
 
   const NavLinks = () => (

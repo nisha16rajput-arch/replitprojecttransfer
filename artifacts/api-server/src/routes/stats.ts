@@ -28,6 +28,20 @@ router.get("/stats", async (_req, res): Promise<void> => {
   const rph = totalSessions > 0 ? Math.round((totalDefects / totalSessions) * 100 * 10) / 10 : 0;
   const todayRph = todaySessions > 0 ? Math.round((todayDefects / todaySessions) * 100 * 10) / 10 : 0;
 
+  const typeResult = await db.execute(sql`
+    SELECT defect_type, COUNT(*)::int AS count
+    FROM defect_entries
+    GROUP BY defect_type
+  `);
+  const typeCounts: Record<string, number> = {};
+  for (const row of typeResult.rows as any[]) {
+    typeCounts[row.defect_type] = Number(row.count);
+  }
+  const assemblyCount = typeCounts["Assembly"] ?? 0;
+  const paintCount = typeCounts["Paint"] ?? 0;
+  const assemblyRph = totalSessions > 0 ? Math.round((assemblyCount / totalSessions) * 100 * 10) / 10 : 0;
+  const paintRph = totalSessions > 0 ? Math.round((paintCount / totalSessions) * 100 * 10) / 10 : 0;
+
   res.json({
     totalSessions,
     todaySessions,
@@ -37,6 +51,8 @@ router.get("/stats", async (_req, res): Promise<void> => {
     avgDefectsPerSession: parseFloat(String(totals.avgDefectsPerSession ?? 0)),
     rph,
     todayRph,
+    assemblyRph,
+    paintRph,
   });
 });
 

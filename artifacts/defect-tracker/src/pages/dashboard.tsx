@@ -7,7 +7,7 @@ import {
 } from "recharts";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Download, FileBox, Camera, ScanBarcode, ArrowRight, Activity } from "lucide-react";
+import { AlertCircle, Download, FileBox, ScanBarcode, ArrowRight, Activity, Wrench, Paintbrush } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 
@@ -39,16 +39,16 @@ export default function Dashboard() {
             <Link href="/sessions/new">
               <Button className="gap-2 shadow-sm">
                 <ScanBarcode className="h-4 w-4" />
-                New Scan
+                New Defect
               </Button>
             </Link>
           </div>
         </div>
 
         {/* Stats Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <StatCard
-            title="Today's Sessions"
+            title="Today's Tractors"
             value={stats?.todaySessions}
             subtitle={`${stats?.totalSessions ?? 0} total`}
             icon={FileBox}
@@ -71,11 +71,20 @@ export default function Dashboard() {
             valueClassName={stats?.todayRph && stats.todayRph > 50 ? "text-destructive" : stats?.todayRph && stats.todayRph > 20 ? "text-amber-500" : ""}
           />
           <StatCard
-            title="Total Photos"
-            value={stats?.totalPhotos}
-            subtitle="Uploaded evidence"
-            icon={Camera}
+            title="Assembly RPH"
+            value={stats?.assemblyRph !== undefined ? stats.assemblyRph.toFixed(1) : undefined}
+            subtitle="Assembly defects per 100"
+            icon={Wrench}
             loading={statsLoading}
+            valueClassName="text-blue-600"
+          />
+          <StatCard
+            title="Paint RPH"
+            value={stats?.paintRph !== undefined ? stats.paintRph.toFixed(1) : undefined}
+            subtitle="Paint defects per 100"
+            icon={Paintbrush}
+            loading={statsLoading}
+            valueClassName="text-purple-600"
           />
         </div>
 
@@ -169,7 +178,6 @@ export default function Dashboard() {
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
-                  {/* Header row */}
                   <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-1 text-xs font-medium text-muted-foreground border-b pb-1">
                     <span>Category</span>
                     <span className="text-right">Count</span>
@@ -197,11 +205,11 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Recent Sessions */}
+        {/* Recent Tractors */}
         <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle>Recent Sessions</CardTitle>
+              <CardTitle>Recent Tractors</CardTitle>
               <CardDescription>Latest scanned defect cards</CardDescription>
             </div>
             <Link href="/sessions">
@@ -231,7 +239,6 @@ export default function Dashboard() {
                     <div className="flex items-center gap-4">
                       <div className="text-right hidden sm:block">
                         <div className="text-sm font-medium">{session.defectCount} Defects</div>
-                        <div className="text-xs text-muted-foreground">{session.photoCount} Photos</div>
                       </div>
                       <Link href={`/sessions/${session.id}`}>
                         <Button variant="outline" size="sm">View</Button>
@@ -243,8 +250,8 @@ export default function Dashboard() {
             ) : (
               <div className="py-8 text-center border-2 border-dashed rounded-md flex flex-col items-center">
                 <FileBox className="h-10 w-10 text-muted-foreground mb-2" />
-                <h3 className="text-lg font-medium">No sessions yet</h3>
-                <p className="text-muted-foreground mb-4">Start by scanning your first defect card.</p>
+                <h3 className="text-lg font-medium">No tractors yet</h3>
+                <p className="text-muted-foreground mb-4">Start by scanning your first tractor barcode.</p>
                 <Link href="/sessions/new">
                   <Button>Start Scan</Button>
                 </Link>

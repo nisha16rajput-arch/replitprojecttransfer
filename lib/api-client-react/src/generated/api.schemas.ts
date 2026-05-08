@@ -116,6 +116,8 @@ export interface DashboardStats {
   avgDefectsPerSession: number;
   rph: number;
   todayRph: number;
+  assemblyRph: number;
+  paintRph: number;
 }
 
 export interface CategoryStat {
