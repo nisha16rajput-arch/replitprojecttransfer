@@ -81,9 +81,9 @@ export function Layout({ children }: LayoutProps) {
       <header className="md:hidden flex items-center justify-between p-4 border-b bg-card">
         <div className="flex items-center gap-2">
           <div className="h-8 w-8 bg-primary rounded flex items-center justify-center text-primary-foreground font-bold">
-            DT
+            GA
           </div>
-          <span className="font-bold text-lg">Defect Tracker</span>
+          <span className="font-bold text-lg">Gate Audit Defect Tracker</span>
         </div>
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>
@@ -94,9 +94,9 @@ export function Layout({ children }: LayoutProps) {
           <SheetContent side="left" className="w-64 bg-sidebar text-sidebar-foreground border-sidebar-border p-4 flex flex-col">
             <div className="flex items-center gap-2 mb-6 px-2">
               <div className="h-8 w-8 bg-primary rounded flex items-center justify-center text-primary-foreground font-bold">
-                DT
+                GA
               </div>
-              <span className="font-bold text-lg">Defect Tracker</span>
+              <span className="font-bold text-lg">Gate Audit Defect Tracker</span>
             </div>
             <div className="flex-1">
               <NavLinks />
@@ -113,9 +113,9 @@ export function Layout({ children }: LayoutProps) {
         <div className="p-4 flex flex-col h-full">
           <div className="flex items-center gap-3 px-2 py-4">
             <div className="h-8 w-8 bg-primary rounded flex items-center justify-center text-primary-foreground font-bold shadow-sm">
-              DT
+              GA
             </div>
-            <span className="font-bold tracking-wide text-lg">Defect Tracker</span>
+            <span className="font-bold tracking-wide text-lg">Gate Audit Defect Tracker</span>
           </div>
           
           <nav className="flex-1 mt-4">

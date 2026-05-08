@@ -35,9 +35,9 @@ export default function Login() {
       <div className="w-full max-w-sm space-y-6">
         <div className="flex flex-col items-center gap-2">
           <div className="h-12 w-12 bg-primary rounded-lg flex items-center justify-center text-primary-foreground font-bold text-xl shadow">
-            DT
+            GA
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Gate Audit</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Gate Audit Defect Tracker</h1>
           <p className="text-muted-foreground text-sm">Gate Audit System</p>
         </div>
 
