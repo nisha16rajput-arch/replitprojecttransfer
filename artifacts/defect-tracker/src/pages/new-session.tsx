@@ -28,7 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
 const schema = z.object({
-  barcode: z.string().min(1, "Barcode is required"),
+  barcode: z.string().min(1, "Tractor Serial Number is required"),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -74,7 +74,7 @@ export default function NewSession() {
     mutation: {
       onSuccess: (session) => {
         queryClient.invalidateQueries({ queryKey: getListSessionsQueryKey() });
-        toast({ title: "Session created", description: `Barcode: ${session.barcode}` });
+        toast({ title: "Session created", description: `Serial No: ${session.barcode}` });
         navigate(`/sessions/${session.id}`);
       },
       onError: () => {
@@ -132,7 +132,7 @@ export default function NewSession() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">New Defect Scan</h1>
             <p className="text-muted-foreground text-sm mt-0.5">
-              Scan or enter a tractor barcode to start logging defects
+              Scan or enter a tractor serial number to start logging defects
             </p>
           </div>
         </div>
@@ -144,7 +144,7 @@ export default function NewSession() {
                 <ScanBarcode className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <CardTitle className="text-lg">Barcode / Card ID</CardTitle>
+                <CardTitle className="text-lg">Tractor Serial Number</CardTitle>
                 <CardDescription className="flex items-center gap-1 mt-0.5">
                   <Keyboard className="h-3.5 w-3.5" />
                   Scan with camera or type manually
@@ -202,7 +202,7 @@ export default function NewSession() {
                       <Users className="h-5 w-5 text-amber-600 mt-0.5 shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-amber-900 text-sm">
-                          Session already exists for this barcode
+                          Session already exists for this serial number
                         </p>
                         <p className="text-amber-700 text-xs mt-0.5">
                           Started {format(new Date(existingSession.scannedAt), "MMM d 'at' h:mm a")}
@@ -226,7 +226,7 @@ export default function NewSession() {
                     <div className="border-t border-amber-200 pt-3">
                       <p className="text-xs text-amber-700 mb-2 flex items-center gap-1">
                         <AlertCircle className="h-3 w-3" />
-                        Or start a separate session for this barcode:
+                        Or start a separate session for this serial number:
                       </p>
                       <Button
                         type="submit"
@@ -252,7 +252,7 @@ export default function NewSession() {
                     {createSession.isPending
                       ? "Creating..."
                       : isLooking
-                      ? "Checking barcode..."
+                      ? "Checking serial number..."
                       : "Enter Defect"}
                   </Button>
                 )}
@@ -264,7 +264,7 @@ export default function NewSession() {
         <div className="flex items-start gap-2 text-sm text-muted-foreground px-1">
           <Users className="h-4 w-4 mt-0.5 shrink-0" />
           <p>
-            Multiple operators can scan the same barcode to add defects to the same tractor together.
+            Multiple operators can scan the same serial number to add defects to the same tractor together.
           </p>
         </div>
       </div>

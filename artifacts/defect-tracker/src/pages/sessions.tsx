@@ -75,7 +75,7 @@ export default function Sessions() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Tractors</h1>
             <p className="text-muted-foreground mt-1">
-              All tractor barcode defect scan records
+              All tractor serial number defect scan records
             </p>
           </div>
           <Link href="/sessions/new">
@@ -92,7 +92,7 @@ export default function Sessions() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search barcode..."
+                placeholder="Search serial number..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9"
@@ -190,7 +190,7 @@ export default function Sessions() {
                 <p className="text-muted-foreground text-sm max-w-xs">
                   {search || date
                     ? "Try adjusting your filters."
-                    : "Start by scanning your first tractor barcode."}
+                    : "Start by scanning your first tractor serial number."}
                 </p>
                 {!search && !date && (
                   <Link href="/sessions/new">

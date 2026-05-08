@@ -237,7 +237,7 @@ export default function Dashboard() {
               <div className="py-8 text-center border-2 border-dashed rounded-md flex flex-col items-center">
                 <FileBox className="h-10 w-10 text-muted-foreground mb-2" />
                 <h3 className="text-lg font-medium">No tractors yet</h3>
-                <p className="text-muted-foreground mb-4">Start by scanning your first tractor barcode.</p>
+                <p className="text-muted-foreground mb-4">Start by scanning your first tractor serial number.</p>
                 <Link href="/sessions/new">
                   <Button>Start Scan</Button>
                 </Link>
