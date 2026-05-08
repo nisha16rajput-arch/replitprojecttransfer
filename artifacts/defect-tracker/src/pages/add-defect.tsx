@@ -33,9 +33,70 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, AlertTriangle, Paintbrush, Wrench, Image, X, Upload, MapPin } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Paintbrush, Wrench, Image, X, Upload, MapPin, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+
+const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_DIMENSION = 1920;
+
+async function compressImage(file: File): Promise<File> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      let { width, height } = img;
+
+      // Scale down if larger than max dimension
+      if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+        const ratio = Math.min(MAX_DIMENSION / width, MAX_DIMENSION / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { reject(new Error("Canvas not available")); return; }
+      ctx.drawImage(img, 0, 0, width, height);
+
+      // Iteratively reduce quality until under 2 MB
+      let quality = 0.85;
+      const tryCompress = () => {
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) { reject(new Error("Compression failed")); return; }
+            if (blob.size <= MAX_BYTES || quality <= 0.1) {
+              const compressed = new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), {
+                type: "image/jpeg",
+                lastModified: Date.now(),
+              });
+              resolve(compressed);
+            } else {
+              quality = Math.max(0.1, quality - 0.1);
+              tryCompress();
+            }
+          },
+          "image/jpeg",
+          quality,
+        );
+      };
+      tryCompress();
+    };
+
+    img.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error("Failed to load image")); };
+    img.src = objectUrl;
+  });
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 const DEFECT_TYPES = ["Assembly", "Paint"] as const;
 
@@ -75,6 +136,8 @@ export default function AddDefect() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [originalSize, setOriginalSize] = useState<number>(0);
+  const [compressing, setCompressing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -384,13 +447,52 @@ export default function AddDefect() {
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => { const f = e.target.files?.[0]; if (f) setSelectedFile(f); }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setOriginalSize(f.size);
+                      if (f.size <= MAX_BYTES && f.type === "image/jpeg") {
+                        setSelectedFile(f);
+                        return;
+                      }
+                      setCompressing(true);
+                      try {
+                        const compressed = await compressImage(f);
+                        setSelectedFile(compressed);
+                      } catch {
+                        toast({ title: "Could not compress image", description: "Using original file", variant: "destructive" });
+                        setSelectedFile(f);
+                      } finally {
+                        setCompressing(false);
+                      }
+                    }}
                   />
-                  {selectedFile ? (
+                  {compressing ? (
+                    <div className="flex items-center gap-3 p-3 bg-muted rounded-md border border-dashed">
+                      <Loader2 className="h-5 w-5 text-primary animate-spin shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium">Compressing photo…</p>
+                        <p className="text-xs text-muted-foreground">Reducing to under 2 MB</p>
+                      </div>
+                    </div>
+                  ) : selectedFile ? (
                     <div className="flex items-center gap-3 p-3 bg-muted rounded-md">
                       <Image className="h-5 w-5 text-muted-foreground shrink-0" />
-                      <span className="text-sm flex-1 truncate">{selectedFile.name}</span>
-                      <button type="button" onClick={() => setSelectedFile(null)}>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm truncate">{selectedFile.name}</p>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1">
+                          {originalSize > 0 && originalSize !== selectedFile.size ? (
+                            <>
+                              <span className="line-through text-muted-foreground/60">{formatBytes(originalSize)}</span>
+                              <span>→</span>
+                              <span className="text-green-600 font-medium">{formatBytes(selectedFile.size)}</span>
+                            </>
+                          ) : (
+                            <span>{formatBytes(selectedFile.size)}</span>
+                          )}
+                        </p>
+                      </div>
+                      <button type="button" onClick={() => { setSelectedFile(null); setOriginalSize(0); }}>
                         <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
                       </button>
                     </div>
@@ -402,13 +504,13 @@ export default function AddDefect() {
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <Upload className="h-5 w-5 text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground">Select photo from gallery</span>
+                      <span className="text-sm text-muted-foreground">Select photo — max 2 MB (auto-compressed)</span>
                     </Button>
                   )}
                   {uploading && (
                     <div className="space-y-1">
                       <Progress value={uploadProgress} className="h-2" />
-                      <p className="text-xs text-muted-foreground text-center">Uploading photo...</p>
+                      <p className="text-xs text-muted-foreground text-center">Uploading photo…</p>
                     </div>
                   )}
                 </div>
