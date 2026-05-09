@@ -121,10 +121,11 @@ export default function SessionDetail() {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <ScanBarcode className="h-5 w-5 text-primary" />
-                <h1 className="text-2xl font-bold font-mono tracking-wider">{session.barcode}</h1>
-              </div>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1 mb-0.5">
+                <ScanBarcode className="h-3.5 w-3.5" />
+                Tractor Serial Number
+              </p>
+              <h1 className="text-2xl font-bold font-mono tracking-wider">{session.barcode}</h1>
               <p className="text-muted-foreground text-sm mt-0.5">
                 {session.defects?.length ?? 0} defects
               </p>

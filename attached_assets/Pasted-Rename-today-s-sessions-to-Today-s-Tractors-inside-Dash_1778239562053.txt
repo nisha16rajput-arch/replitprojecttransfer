@@ -1,0 +1,23 @@
+Rename today's sessions to Today's Tractors inside Dashboard, Remove Total photos from dashboard and add assembly and paint RPH. I also want to rename Sessions in to Tractors, rename new scan in to new defect. Enable mobile camera for scanning bar code, change scan example e.g. BC-2024-001 in to MBN-49M-. I also want to rename create session & log defect in to Enter Defect. Add photo feature in defect entry and remove photo feature from defect tracker. Photo can be uploaded from mobile gallery.
+
+Also Executive following task.
+1. Enable user sign-up and sign in feature, Data will be stored if user sign-out and again sign-in. Sign-up will contain User name, Mobile number
+   User log in will be user name and password will be mobile number
+2. Remove operator name from New defect scan, sign-n user name automatically will appear.
+3. Enable Admin log in who can delete defects but user can not be able to delete the defect, user can only have write for editing the defects.
+4. Admin user name will be "admin" and password will be "Pass123#"
+5. Remove Defects (bars) and RPH — defects per 100 scans (line) over last 30 days from Daily Trend
+6. Replace Daily trend name in to Defect trend
+7. Remove severity and severity category
+8. Rename Defect Tracker in to Gate Audit Defect Tracker. Change Logo from DT to GA
+9. Rename Barcode / Card ID to Tractor Serial Number
+10. Remove factory floor sentence
+11. Remove import excel file feature
+12. Remove Historical RPH
+13. Move defect type assembly, Paint below Description in enter defect tab
+14. Defect deletion rights / authority will be with admin only, User can enter and edit the defect after new defect entry
+15. Add defect location i.e., LH, RH, Bottom, Top, Rear, Front, NA in entry defect tab after description
+16. Resize and compress photo before enter the defect. Photo resize to 2 MB max.
+17. add a QR/barcode scan result label next to the serial number on the session detail page, so operators can see exactly how the number was entered (Resize and compress photo before enter the defect. Photo resize to 1 MB max)
+
+I also want to import 02 excel files to display historical data of RPH which will contain Overall RPH, Assembly RPH, Paint RPH, Line wise RPH after selection of line. Line will be Pre-Paint, Post Paint, Engine, Transmission, Hydraulic, Defect wise RPH, Supplier Wise, Design Wise. I will select Month, Year, Date then historical data will be displayed.
