@@ -136,6 +136,24 @@ export interface DailyStat {
   rph: number;
 }
 
+export interface HistoricalRph {
+  id: number;
+  year: number;
+  month: number;
+  /** @nullable */
+  day?: number | null;
+  overallRph: number;
+  /** @nullable */
+  v1PlusRph?: number | null;
+  /** @nullable */
+  v1Rph?: number | null;
+  /** @nullable */
+  v2Rph?: number | null;
+  assemblyRph: number;
+  paintRph: number;
+  uploadedAt: string;
+}
+
 export interface RequestUploadUrlBody {
   name: string;
   size: number;
@@ -155,4 +173,9 @@ export type ListSessionsParams = {
 export type ExportToExcelParams = {
   startDate?: string;
   endDate?: string;
+};
+
+export type ListHistoricalRphParams = {
+  startMonth?: number;
+  endMonth?: number;
 };

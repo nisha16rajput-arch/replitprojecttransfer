@@ -9,6 +9,7 @@ import exportRouter from "./exportRoute";
 import authRouter, { seedAdmin } from "./auth";
 import historicalRphRouter from "./historicalRph";
 import defectLibraryRouter from "./defectLibrary";
+import activeUsersRouter from "./activeUsers";
 
 const router: IRouter = Router();
 
@@ -33,6 +34,7 @@ router.use(statsRouter);
 router.use(exportRouter);
 router.use(historicalRphRouter);
 router.use(defectLibraryRouter);
+router.use(activeUsersRouter);
 
 seedAdmin().catch((err) => console.error("Failed to seed admin:", err));
 

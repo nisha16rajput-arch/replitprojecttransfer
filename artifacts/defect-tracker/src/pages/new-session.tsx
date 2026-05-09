@@ -92,14 +92,42 @@ export default function NewSession() {
     });
   };
 
+  const compressForScan = async (file: File): Promise<Blob> => {
+    const MAX_BYTES = 1 * 1024 * 1024;
+    if (file.size <= MAX_BYTES) return file;
+    const img = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    const MAX_DIM = 1280;
+    let { width, height } = img;
+    if (width > MAX_DIM || height > MAX_DIM) {
+      const scale = MAX_DIM / Math.max(width, height);
+      width = Math.round(width * scale);
+      height = Math.round(height * scale);
+    }
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0, width, height);
+    img.close();
+    let quality = 0.85;
+    let blob: Blob | null = null;
+    while (quality >= 0.3) {
+      blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
+      if (!blob || blob.size <= MAX_BYTES) break;
+      quality -= 0.1;
+    }
+    return blob ?? file;
+  };
+
   const handleCameraCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setIsScanning(true);
     try {
+      const compressed = await compressForScan(file);
       if ("BarcodeDetector" in window) {
         const detector = new (window as any).BarcodeDetector();
-        const bitmap = await createImageBitmap(file);
+        const bitmap = await createImageBitmap(compressed);
         const barcodes = await detector.detect(bitmap);
         if (barcodes.length > 0) {
           form.setValue("barcode", barcodes[0].rawValue, { shouldValidate: true });

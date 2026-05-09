@@ -286,6 +286,31 @@ export const ExportToExcelQueryParams = zod.object({
 });
 
 /**
+ * @summary Get historical RPH data
+ */
+export const ListHistoricalRphQueryParams = zod.object({
+  startMonth: zod.coerce.number().optional(),
+  endMonth: zod.coerce.number().optional(),
+});
+
+export const ListHistoricalRphResponseItem = zod.object({
+  id: zod.number(),
+  year: zod.number(),
+  month: zod.number(),
+  day: zod.number().nullish(),
+  overallRph: zod.number(),
+  v1PlusRph: zod.number().nullish(),
+  v1Rph: zod.number().nullish(),
+  v2Rph: zod.number().nullish(),
+  assemblyRph: zod.number(),
+  paintRph: zod.number(),
+  uploadedAt: zod.string(),
+});
+export const ListHistoricalRphResponse = zod.array(
+  ListHistoricalRphResponseItem,
+);
+
+/**
  * @summary Request a presigned upload URL
  */
 export const RequestUploadUrlBody = zod.object({

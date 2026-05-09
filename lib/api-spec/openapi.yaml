@@ -398,6 +398,30 @@ paths:
                 type: string
                 format: binary
 
+  /historical-rph:
+    get:
+      operationId: listHistoricalRph
+      tags: [stats]
+      summary: Get historical RPH data
+      parameters:
+        - name: startMonth
+          in: query
+          schema:
+            type: integer
+        - name: endMonth
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Historical RPH rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoricalRph"
+
   /storage/uploads/request-url:
     post:
       operationId: requestUploadUrl
@@ -710,6 +734,40 @@ components:
         - sessions
         - defects
         - rph
+
+    HistoricalRph:
+      type: object
+      properties:
+        id:
+          type: integer
+        year:
+          type: integer
+        month:
+          type: integer
+        day:
+          type: ["integer", "null"]
+        overallRph:
+          type: number
+        v1PlusRph:
+          type: ["number", "null"]
+        v1Rph:
+          type: ["number", "null"]
+        v2Rph:
+          type: ["number", "null"]
+        assemblyRph:
+          type: number
+        paintRph:
+          type: number
+        uploadedAt:
+          type: string
+      required:
+        - id
+        - year
+        - month
+        - overallRph
+        - assemblyRph
+        - paintRph
+        - uploadedAt
 
     RequestUploadUrlBody:
       type: object

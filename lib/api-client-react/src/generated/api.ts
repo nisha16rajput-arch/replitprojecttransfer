@@ -28,6 +28,8 @@ import type {
   ErrorResponse,
   ExportToExcelParams,
   HealthStatus,
+  HistoricalRph,
+  ListHistoricalRphParams,
   ListSessionsParams,
   RequestUploadUrlBody,
   RequestUploadUrlResponse,
@@ -1467,6 +1469,103 @@ export function useExportToExcel<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getExportToExcelQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get historical RPH data
+ */
+export const getListHistoricalRphUrl = (params?: ListHistoricalRphParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/historical-rph?${stringifiedParams}`
+    : `/api/historical-rph`;
+};
+
+export const listHistoricalRph = async (
+  params?: ListHistoricalRphParams,
+  options?: RequestInit,
+): Promise<HistoricalRph[]> => {
+  return customFetch<HistoricalRph[]>(getListHistoricalRphUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListHistoricalRphQueryKey = (
+  params?: ListHistoricalRphParams,
+) => {
+  return [`/api/historical-rph`, ...(params ? [params] : [])] as const;
+};
+
+export const getListHistoricalRphQueryOptions = <
+  TData = Awaited<ReturnType<typeof listHistoricalRph>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListHistoricalRphParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listHistoricalRph>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListHistoricalRphQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listHistoricalRph>>
+  > = ({ signal }) => listHistoricalRph(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listHistoricalRph>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListHistoricalRphQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listHistoricalRph>>
+>;
+export type ListHistoricalRphQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get historical RPH data
+ */
+
+export function useListHistoricalRph<
+  TData = Awaited<ReturnType<typeof listHistoricalRph>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListHistoricalRphParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listHistoricalRph>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListHistoricalRphQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
